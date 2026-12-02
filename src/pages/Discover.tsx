@@ -62,10 +62,18 @@ const Discover = () => {
       <main className="pt-12 sm:pt-16 pb-12 sm:pb-16">
         <DiscoverHeader />
 
-        {featuredPrompts.length > 0 && (
-          <section className="container mx-auto px-3 sm:px-4 md:px-6 max-w-7xl mt-8 sm:mt-10">
+        {(isLoading || featuredPrompts.length > 0) && (
+          <section className="container mx-auto px-3 sm:px-4 md:px-6 max-w-7xl mt-8 sm:mt-10 min-h-[260px]">
             <h2 className="text-xl sm:text-2xl font-bold mb-4 sm:mb-6">Featured Community Prompts</h2>
-            <DiscoverFeatured featuredPrompts={featuredPrompts} />
+            {featuredPrompts.length > 0 ? (
+              <DiscoverFeatured featuredPrompts={featuredPrompts} />
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" aria-hidden="true">
+                {Array.from({ length: 3 }).map((_, idx) => (
+                  <div key={idx} className="h-44 rounded-lg bg-gray-200/70 animate-pulse" />
+                ))}
+              </div>
+            )}
           </section>
         )}
 

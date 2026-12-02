@@ -92,7 +92,7 @@ export const Hero = () => {
 
         {/* Product Hunt Badge */}
         <div className="flex justify-center mb-20">
-          <div className="relative min-h-[54px] group">
+          <div className="relative h-[54px] w-[250px] flex items-center justify-center group">
             {!productHuntError ? (
               <a
                 href="https://www.producthunt.com/posts/promplify?embed=true&utm_source=badge-featured&utm_medium=badge&utm_souce=badge-promplify"

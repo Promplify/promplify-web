@@ -14,6 +14,15 @@ export function Footer() {
           <div className="flex flex-col items-center gap-3 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-4 md:gap-6">
             {/* Links and social icons grouped together */}
             <div className="flex items-center flex-wrap justify-center gap-3 sm:gap-4 md:gap-6">
+              <Link to="/templates/" className="text-white/60 hover:text-white text-sm transition-colors whitespace-nowrap">
+                Templates
+              </Link>
+              <Link to="/discover/" className="text-white/60 hover:text-white text-sm transition-colors whitespace-nowrap">
+                Discover
+              </Link>
+              <Link to="/api-docs/" className="text-white/60 hover:text-white text-sm transition-colors whitespace-nowrap">
+                API Docs
+              </Link>
               <Link to="/privacy/" className="text-white/60 hover:text-white text-sm transition-colors whitespace-nowrap">
                 Privacy Policy
               </Link>

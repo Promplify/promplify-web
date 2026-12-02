@@ -181,7 +181,7 @@ const buildPrerenderedMain = (route) => {
 
   return [
     `<div id="root">`,
-    `      <main data-seo-prerendered="true" style="max-width:780px;margin:48px auto;padding:0 20px;font-family:system-ui,-apple-system,sans-serif;line-height:1.65;color:#111827">`,
+    `      <main data-seo-prerendered="true" style="max-width:780px;min-height:100vh;box-sizing:border-box;margin:0 auto;padding:88px 20px 48px;font-family:system-ui,-apple-system,sans-serif;line-height:1.65;color:#111827">`,
     `        <h1>${escapeAttribute(route.heading)}</h1>`,
     `        <p>${escapeAttribute(route.description)}</p>`,
     sectionsHtml,

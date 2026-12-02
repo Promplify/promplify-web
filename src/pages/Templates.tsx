@@ -295,7 +295,18 @@ export default function Templates() {
               <span className="px-2 text-gray-300">•</span>
               <span>an open-source collection of ChatGPT prompts</span>
             </div>
-            <div className="max-w-6xl mx-auto space-y-3">
+            <div className="max-w-6xl mx-auto space-y-3 min-h-[720px]">
+              {loading && page === 0 && templates.length === 0 ? (
+                <div className="space-y-3" aria-label="Loading templates">
+                  {Array.from({ length: 4 }).map((_, idx) => (
+                    <div key={idx} className="h-44 rounded-lg border border-gray-200 bg-white p-5 animate-pulse">
+                      <div className="h-5 w-1/3 bg-gray-200 rounded mb-3" />
+                      <div className="h-4 w-24 bg-gray-100 rounded mb-4" />
+                      <div className="h-20 w-full bg-gray-100 rounded" />
+                    </div>
+                  ))}
+                </div>
+              ) : null}
               {templates.map((template) => (
                 <div
                   key={template.id}
@@ -352,15 +363,7 @@ export default function Templates() {
             </div>
 
             {/* Loading States */}
-            {loading && page === 0 ? (
-              // Initial loading
-              <div className="flex justify-center my-12">
-                <div className="flex flex-col items-center gap-4 text-gray-500">
-                  <div className="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin" />
-                  <span className="text-sm font-medium">Loading templates...</span>
-                </div>
-              </div>
-            ) : loading && page > 0 ? (
+            {loading && page > 0 ? (
               // Loading more (pagination)
               <div className="flex justify-center my-8 py-4 relative">
                 <div className="absolute inset-0 flex items-center">

@@ -3,6 +3,7 @@ import { Route, BrowserRouter as Router, Routes } from "react-router-dom";
 import { Toaster } from "sonner";
 import { ChunkLoadErrorBoundary } from "./components/ChunkLoadErrorBoundary";
 import { useProductSessionTracking } from "./hooks/useProductSessionTracking";
+import Index from "./pages/Index";
 
 const ApiDocs = lazy(() => import("./pages/ApiDocs"));
 const Auth = lazy(() => import("./pages/Auth"));
@@ -11,7 +12,6 @@ const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Settings = lazy(() => import("./pages/dashboard/Settings"));
 const Discover = lazy(() => import("./pages/Discover"));
 const DiscoverPromptPage = lazy(() => import("./pages/discover/DiscoverPromptPage"));
-const Index = lazy(() => import("./pages/Index"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const Profile = lazy(() => import("./pages/Profile"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
@@ -28,7 +28,13 @@ function App() {
       {/* Increase bottom offset by 20px to avoid footer overlap */}
       <Toaster position="bottom-right" richColors offset={{ bottom: 60, right: 20 }} />
       <ChunkLoadErrorBoundary>
-        <Suspense fallback={<div className="min-h-screen bg-black" aria-label="Loading page" />}>
+        <Suspense
+          fallback={
+            <div className="min-h-screen bg-white" aria-label="Loading page">
+              <div className="h-16 bg-black" />
+            </div>
+          }
+        >
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
