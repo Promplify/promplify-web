@@ -13,8 +13,11 @@ if (sentryDsn) {
   void import("@sentry/react").then((Sentry) => {
     Sentry.init({
       dsn: sentryDsn,
+      environment: import.meta.env.VITE_SENTRY_ENVIRONMENT || "production",
+      release: import.meta.env.VITE_SENTRY_RELEASE || undefined,
+      sendDefaultPii: false,
       integrations: [Sentry.browserTracingIntegration()],
-      tracesSampleRate: 1.0,
+      tracesSampleRate: 0.1,
       replaysSessionSampleRate: 0,
       replaysOnErrorSampleRate: 0,
       beforeSend(event, hint) {
