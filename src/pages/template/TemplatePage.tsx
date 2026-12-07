@@ -10,9 +10,8 @@ import { trackPromptCopied, trackPromptCreated, trackTemplateCtaClicked, trackTe
 import { buildAuthPath } from "@/lib/authRedirect";
 import { getErrorMessage } from "@/lib/errors";
 import { supabase } from "@/lib/supabase";
-import { recordTemplateSaved } from "@/services/productAnalyticsService";
+import { countTokensExact, estimateTokenCount } from "@/lib/tokenCounter";
 import { updateMeta } from "@/utils/meta";
-import { countTokens } from "gpt-tokenizer/model/gpt-4";
 import { ChevronRight, Copy, Eye } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -57,8 +56,8 @@ export default function TemplatePage() {
           return;
         }
 
-        // Calculate token count
-        const systemTokens = template.system_prompt ? Math.ceil(countTokens(template.system_prompt)) : 0;
+        // Estimate token count without loading the full BPE vocabulary on page view
+        const systemTokens = template.system_prompt ? estimateTokenCount(template.system_prompt) : 0;
         template.token_count = systemTokens;
 
         setTemplateData(template as PromptTemplate);
@@ -125,7 +124,11 @@ export default function TemplatePage() {
         return;
       }
 
-      const systemTokens = templateData.system_prompt ? Math.ceil(countTokens(templateData.system_prompt)) : 0;
+      const [rawSystemTokens, { recordTemplateSaved }] = await Promise.all([
+        templateData.system_prompt ? countTokensExact(templateData.system_prompt) : Promise.resolve(0),
+        import("@/services/productAnalyticsService"),
+      ]);
+      const systemTokens = Math.ceil(rawSystemTokens);
       const userTokens = 0;
       const totalTokens = systemTokens + userTokens;
 

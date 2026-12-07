@@ -6,6 +6,13 @@ const sourceHtmlPath = path.join(distDir, "index.html");
 
 const defaultImage = "https://promplify.com/web-app-manifest-512x512.png";
 
+const publisher = {
+  "@type": "Organization",
+  name: "Promplify",
+  url: "https://promplify.com/",
+  logo: defaultImage,
+};
+
 const routes = [
   {
     outputPath: "auth",
@@ -28,27 +35,105 @@ const routes = [
   {
     outputPath: "templates",
     urlPath: "/templates/",
-    title: "AI Prompt Templates & Workflow Tool - Promplify",
+    title: "AI Prompt Templates & Reusable Prompt Library | Promplify",
     heading: "Reusable AI prompt templates",
     description:
-      "Browse reusable AI prompt templates for ChatGPT, Claude, coding, research, and marketing. Save prompt workflow templates to your own library.",
+      "Browse reusable AI prompt templates for ChatGPT, Claude, and Gemini. Find coding, writing, marketing, and research prompts to save into your prompt library.",
     keywords:
-      "AI prompt templates, prompt library, prompt template tool, ChatGPT prompt templates, Claude prompt templates, prompt workflow templates, prompt optimization, AI workflow tools",
+      "AI prompt templates, prompt library, ChatGPT prompt templates, Claude prompt templates, reusable prompts, prompt engineering templates, workflow prompts",
+    structuredData: {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "CollectionPage",
+          name: "AI Prompt Templates & Reusable Prompt Library",
+          url: "https://promplify.com/templates/",
+          description:
+            "Browse reusable AI prompt templates for ChatGPT, Claude, and Gemini. Find coding, writing, marketing, and research prompts to save into your prompt library.",
+          isPartOf: {
+            "@type": "WebSite",
+            name: "Promplify",
+            url: "https://promplify.com/",
+          },
+          publisher,
+          mainEntity: {
+            "@type": "ItemList",
+            name: "AI Prompt Template Categories",
+            numberOfItems: 6,
+            itemListElement: [
+              {
+                "@type": "ListItem",
+                position: 1,
+                name: "ChatGPT Prompt Templates",
+                description: "Structured system prompts and role templates designed for reliable ChatGPT conversations and task automation.",
+              },
+              {
+                "@type": "ListItem",
+                position: 2,
+                name: "Claude Prompt Templates",
+                description: "Long-context reasoning, document analysis, and structured output prompt templates for Claude models.",
+              },
+              {
+                "@type": "ListItem",
+                position: 3,
+                name: "Coding & Software Engineering Prompt Templates",
+                description: "Code review, debugging, refactoring, test generation, and architecture documentation prompt templates.",
+              },
+              {
+                "@type": "ListItem",
+                position: 4,
+                name: "Writing & Editorial Prompt Templates",
+                description: "Technical writing, copy editing, content outlines, and localization templates for consistent tone.",
+              },
+              {
+                "@type": "ListItem",
+                position: 5,
+                name: "Marketing & Growth Prompt Templates",
+                description: "Campaign briefs, landing page messaging, SEO content briefs, and audience research prompt templates.",
+              },
+              {
+                "@type": "ListItem",
+                position: 6,
+                name: "Workflow & Research Prompt Templates",
+                description: "Repeatable research synthesis, executive summary, and structured data extraction prompt workflows.",
+              },
+            ],
+          },
+        },
+        {
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            {
+              "@type": "ListItem",
+              position: 1,
+              name: "Home",
+              item: "https://promplify.com/",
+            },
+            {
+              "@type": "ListItem",
+              position: 2,
+              name: "AI Prompt Templates",
+              item: "https://promplify.com/templates/",
+            },
+          ],
+        },
+      ],
+    },
     sections: [
       {
-        title: "Built for repeatable AI workflows",
+        title: "Curated AI prompt templates for repeatable workflows",
         items: [
-          "Browse structured prompt templates for software engineering, product writing, research synthesis, and marketing campaigns.",
-          "Customize reusable variables and save proven templates directly into your personal or team prompt workspace.",
-          "Standardize output structure across ChatGPT, Claude, Gemini, and API-driven model pipelines.",
+          "Search structured AI prompt templates built for ChatGPT, Claude, Gemini, and OpenAI-compatible API pipelines.",
+          "Inspect system prompt structure and estimated token budgets before saving any template into your personal prompt library.",
+          "Customize variables, track prompt versions, and organize reusable prompt workflows for engineering, writing, marketing, and research teams.",
         ],
       },
       {
-        title: "Template categories",
+        title: "Popular prompt library categories",
         items: [
-          "Engineering and code review prompts with clear input and output contracts.",
-          "Content strategy, editing, and localization templates for consistent brand voice.",
-          "Data analysis, executive summaries, and structured extraction workflows.",
+          "Coding and software engineering templates for code reviews, debugging, API design, and automated test generation.",
+          "Writing, editing, and marketing templates for product messaging, technical documentation, SEO briefs, and localization.",
+          "Research synthesis, data extraction, and workflow automation templates for repeatable structured outputs.",
         ],
       },
     ],
@@ -61,6 +146,41 @@ const routes = [
     description:
       "Discover community prompts, browse shared AI prompt examples, and save useful prompts into your own prompt library for repeatable AI workflows.",
     keywords: "community prompts, shared prompts, AI prompt library, shared AI prompts, ChatGPT prompts, Claude prompts, prompt discovery",
+    structuredData: {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "CollectionPage",
+          name: "Community Prompts & Shared AI Prompt Library",
+          url: "https://promplify.com/discover/",
+          description:
+            "Discover community prompts, browse shared AI prompt examples, and save useful prompts into your own prompt library for repeatable AI workflows.",
+          isPartOf: {
+            "@type": "WebSite",
+            name: "Promplify",
+            url: "https://promplify.com/",
+          },
+          publisher,
+        },
+        {
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            {
+              "@type": "ListItem",
+              position: 1,
+              name: "Home",
+              item: "https://promplify.com/",
+            },
+            {
+              "@type": "ListItem",
+              position: 2,
+              name: "Community Prompt Library",
+              item: "https://promplify.com/discover/",
+            },
+          ],
+        },
+      ],
+    },
     sections: [
       {
         title: "Explore community-tested prompts",
@@ -88,6 +208,36 @@ const routes = [
     description:
       "Integrate Promplify prompts into your applications with API token authentication, version-aware prompt retrieval, and secure prompt workflows.",
     keywords: "Promplify API, prompt API, prompt management API, prompt versioning, AI prompt integration",
+    structuredData: {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebPage",
+          name: "Promplify Prompt API Documentation",
+          url: "https://promplify.com/api-docs/",
+          description:
+            "Integrate Promplify prompts into your applications with API token authentication, version-aware prompt retrieval, and secure prompt workflows.",
+          publisher,
+        },
+        {
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            {
+              "@type": "ListItem",
+              position: 1,
+              name: "Home",
+              item: "https://promplify.com/",
+            },
+            {
+              "@type": "ListItem",
+              position: 2,
+              name: "Prompt API Documentation",
+              item: "https://promplify.com/api-docs/",
+            },
+          ],
+        },
+      ],
+    },
     sections: [
       {
         title: "Authentication and access control",
@@ -214,6 +364,11 @@ const applyRouteMetadata = (html, route) => {
 
   if (route.robots) {
     output = upsertTag(output, metaTagPattern("name", "robots"), buildMetaTag("name", "robots", route.robots));
+  }
+
+  if (route.structuredData) {
+    const jsonLd = JSON.stringify(route.structuredData, null, 2);
+    output = upsertTag(output, /<script type="application\/ld\+json">[\s\S]*?<\/script>/, `<script type="application/ld+json">\n${jsonLd}\n    </script>`);
   }
 
   output = output.replace(

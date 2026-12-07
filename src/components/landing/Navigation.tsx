@@ -2,9 +2,9 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { supabase } from "@/lib/supabase";
 import { getErrorMessage } from "@/lib/errors";
-import { exportUserData, importUserData } from "@/services/promptService";
+import { hasPotentialSupabaseSession } from "@/lib/supabaseSessionHint";
+import type { Session } from "@supabase/supabase-js";
 import { Download, ExternalLink, LogOut, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -14,27 +14,69 @@ import { Logo } from "./Logo";
 export const Navigation = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const navigate = useNavigate();
-  const [session, setSession] = useState(null);
+  const [session, setSession] = useState<Session | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const location = useLocation();
+  const authAttachedRef = useRef(false);
+  const authCleanupRef = useRef<(() => void) | null>(null);
+  const unmountedRef = useRef(false);
 
   const normalizePath = (path: string) => (path === "/" ? "/" : path.replace(/\/+$/, ""));
   const isActive = (path: string) => normalizePath(location.pathname) === normalizePath(path);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-    });
-
-    supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-    });
+    unmountedRef.current = false;
+    return () => {
+      unmountedRef.current = true;
+      authCleanupRef.current?.();
+      authCleanupRef.current = null;
+      authAttachedRef.current = false;
+    };
   }, []);
+
+  useEffect(() => {
+    if (authAttachedRef.current || !hasPotentialSupabaseSession()) {
+      return;
+    }
+
+    authAttachedRef.current = true;
+
+    void import("@/lib/supabase")
+      .then(({ supabase }) => {
+        if (unmountedRef.current) {
+          authAttachedRef.current = false;
+          return;
+        }
+
+        void supabase.auth.getSession().then(({ data: { session: currentSession } }) => {
+          if (!unmountedRef.current) {
+            setSession(currentSession);
+          }
+        });
+
+        const {
+          data: { subscription },
+        } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+          if (!unmountedRef.current) {
+            setSession(nextSession);
+          }
+        });
+
+        authCleanupRef.current = () => {
+          subscription.unsubscribe();
+        };
+      })
+      .catch(() => {
+        authAttachedRef.current = false;
+      });
+  }, [location.pathname]);
 
   const handleLogout = async () => {
     try {
+      const { supabase } = await import("@/lib/supabase");
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
+      setSession(null);
       toast.success("Logged out successfully");
       navigate("/");
     } catch (error) {
@@ -44,7 +86,9 @@ export const Navigation = () => {
   };
 
   const handleExport = async () => {
+    if (!session) return;
     try {
+      const { exportUserData } = await import("@/services/promptService");
       const data = await exportUserData(session.user.id);
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -71,12 +115,14 @@ export const Navigation = () => {
   };
 
   const handleImportChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    if (!session) return;
     const loadingId = toast.loading("Importing data...");
     try {
       const file = e.target.files?.[0];
       if (!file) return;
       const text = await file.text();
       const payload = JSON.parse(text);
+      const { importUserData } = await import("@/services/promptService");
       const result = await importUserData(session.user.id, payload);
       toast.success(`Imported ${result.prompts_created} prompts, ${result.categories_created} categories, ${result.tags_created} tags`, { id: loadingId });
       // Refresh to reload data across views

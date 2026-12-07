@@ -1,50 +1,27 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <!-- Homepage -->
   <url>
     <loc>https://promplify.com/</loc>
-    <lastmod>2026-03-13</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
+    <lastmod>2026-12-07</lastmod>
   </url>
-
-  <!-- Templates page -->
   <url>
     <loc>https://promplify.com/templates/</loc>
-    <lastmod>2026-07-10</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
+    <lastmod>2026-12-07</lastmod>
   </url>
-
-  <!-- Discover page -->
   <url>
     <loc>https://promplify.com/discover/</loc>
-    <lastmod>2026-07-03</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
+    <lastmod>2026-12-07</lastmod>
   </url>
-
-  <!-- API docs page -->
   <url>
     <loc>https://promplify.com/api-docs/</loc>
-    <lastmod>2026-06-26</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <lastmod>2026-12-07</lastmod>
   </url>
-
-  <!-- Privacy policy -->
   <url>
     <loc>https://promplify.com/privacy/</loc>
-    <lastmod>2026-03-13</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
+    <lastmod>2026-12-07</lastmod>
   </url>
-
-  <!-- Terms of service -->
   <url>
     <loc>https://promplify.com/terms/</loc>
-    <lastmod>2026-03-13</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
+    <lastmod>2026-12-07</lastmod>
   </url>
 </urlset>

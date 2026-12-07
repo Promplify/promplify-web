@@ -1,33 +1,37 @@
 import { Button } from "@/components/ui/button";
 import { DiscoverPrompt } from "@/types/discover";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { DiscoverCard } from "./DiscoverCard";
 
 interface DiscoverFeaturedProps {
   featuredPrompts: DiscoverPrompt[];
 }
 
-// Custom hook to handle media queries with better performance
+function getMediaQueryMatch(query: string): boolean {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return false;
+  }
+  return window.matchMedia(query).matches;
+}
+
+// Custom hook to handle media queries synchronously on initial render to prevent layout shifts
 function useMediaQuery(query: string): boolean {
-  const [matches, setMatches] = useState(false);
+  const [matches, setMatches] = useState(() => getMediaQueryMatch(query));
 
   useEffect(() => {
     const media = window.matchMedia(query);
-    if (media.matches !== matches) {
-      setMatches(media.matches);
-    }
-    const listener = () => setMatches(media.matches);
+    setMatches(media.matches);
+    const listener = (event: MediaQueryListEvent) => setMatches(event.matches);
     media.addEventListener("change", listener);
     return () => media.removeEventListener("change", listener);
-  }, [matches, query]);
+  }, [query]);
 
   return matches;
 }
 
 export function DiscoverFeatured({ featuredPrompts }: DiscoverFeaturedProps) {
   const [currentSlide, setCurrentSlide] = useState(0);
-  const [visiblePrompts, setVisiblePrompts] = useState<DiscoverPrompt[]>([]);
 
   // Use matchMedia instead of window.resize for better performance
   const isXl = useMediaQuery("(min-width: 1280px)");
@@ -37,13 +41,12 @@ export function DiscoverFeatured({ featuredPrompts }: DiscoverFeaturedProps) {
   // Calculate slidesToShow based on media queries
   const slidesToShow = isXl ? 4 : isLg ? 3 : isSm ? 2 : 1;
 
-  // Update visible prompts
-  useEffect(() => {
-    if (featuredPrompts.length > 0) {
-      const startIndex = currentSlide;
-      const endIndex = Math.min(startIndex + slidesToShow, featuredPrompts.length);
-      setVisiblePrompts(featuredPrompts.slice(startIndex, endIndex));
-    }
+  const visiblePrompts = useMemo(() => {
+    if (featuredPrompts.length === 0) return [];
+    const maxStart = Math.max(0, featuredPrompts.length - slidesToShow);
+    const startIndex = Math.min(currentSlide, maxStart);
+    const endIndex = Math.min(startIndex + slidesToShow, featuredPrompts.length);
+    return featuredPrompts.slice(startIndex, endIndex);
   }, [currentSlide, featuredPrompts, slidesToShow]);
 
   const nextSlide = () => {

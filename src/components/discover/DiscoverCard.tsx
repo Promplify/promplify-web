@@ -108,7 +108,7 @@ export function DiscoverCard({ discoverPrompt, featured = false }: DiscoverCardP
 
   return (
     <div
-      className={`bg-white rounded-xl shadow-xs overflow-hidden flex flex-col h-full transition-all duration-300 hover:shadow-lg hover:shadow-gray-200/50 hover:scale-[1.02] cursor-pointer border border-gray-100 hover:border-gray-200 ${
+      className={`bg-white rounded-xl shadow-xs overflow-hidden flex flex-col h-full min-h-[316px] transition-all duration-300 hover:shadow-lg hover:shadow-gray-200/50 hover:scale-[1.02] cursor-pointer border border-gray-100 hover:border-gray-200 ${
         featured ? "transform hover:-translate-y-2 hover:shadow-xl" : ""
       }`}
       onClick={navigateToDetail}
@@ -123,7 +123,7 @@ export function DiscoverCard({ discoverPrompt, featured = false }: DiscoverCardP
             {title.length > 20 ? "..." : ""}
           </span>
         ) : (
-          <img src={discoverPrompt.cover_image_url} alt={title} className="max-h-40 max-w-full object-contain" />
+          <img src={discoverPrompt.cover_image_url} alt={title} loading="lazy" decoding="async" className="max-h-40 max-w-full object-contain" />
         )}
         {featured && (
           <div className="absolute top-3 right-3">

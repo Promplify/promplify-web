@@ -22,13 +22,10 @@ const Discover = () => {
     const fetchDiscoverContent = async () => {
       setIsLoading(true);
       try {
-        // Get featured prompts
-        const featuredData = await getFeaturedDiscoverPrompts(5);
-        setFeaturedPrompts(featuredData);
-
-        // Get all prompts
         const offset = (currentPage - 1) * itemsPerPage;
-        const { data, count } = await getDiscoverPrompts(itemsPerPage, offset, sortBy);
+        const [featuredData, { data, count }] = await Promise.all([getFeaturedDiscoverPrompts(5), getDiscoverPrompts(itemsPerPage, offset, sortBy)]);
+
+        setFeaturedPrompts(featuredData);
         setDiscoverPrompts(data);
         setTotalCount(count || 0);
       } catch (error) {
@@ -63,15 +60,16 @@ const Discover = () => {
         <DiscoverHeader />
 
         {(isLoading || featuredPrompts.length > 0) && (
-          <section className="container mx-auto px-3 sm:px-4 md:px-6 max-w-7xl mt-8 sm:mt-10 min-h-[260px]">
+          <section className="container mx-auto px-3 sm:px-4 md:px-6 max-w-7xl mt-8 sm:mt-10 min-h-[364px]">
             <h2 className="text-xl sm:text-2xl font-bold mb-4 sm:mb-6">Featured Community Prompts</h2>
             {featuredPrompts.length > 0 ? (
               <DiscoverFeatured featuredPrompts={featuredPrompts} />
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" aria-hidden="true">
-                {Array.from({ length: 3 }).map((_, idx) => (
-                  <div key={idx} className="h-44 rounded-lg bg-gray-200/70 animate-pulse" />
-                ))}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" aria-hidden="true">
+                <div className="h-[316px] rounded-xl bg-gray-200/70 animate-pulse" />
+                <div className="hidden sm:block h-[316px] rounded-xl bg-gray-200/70 animate-pulse" />
+                <div className="hidden lg:block h-[316px] rounded-xl bg-gray-200/70 animate-pulse" />
+                <div className="hidden xl:block h-[316px] rounded-xl bg-gray-200/70 animate-pulse" />
               </div>
             )}
           </section>

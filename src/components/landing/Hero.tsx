@@ -107,9 +107,10 @@ export const Hero = () => {
                     alt="Promplify - Amplify Your AI Potential | Product Hunt"
                     width="250"
                     height="54"
+                    decoding="async"
                     onError={() => setProductHuntError(true)}
                     onLoad={() => setProductHuntLoaded(true)}
-                    className="rounded w-full max-w-[250px] h-auto"
+                    className="rounded w-[250px] h-[54px]"
                   />
                 </div>
               </a>

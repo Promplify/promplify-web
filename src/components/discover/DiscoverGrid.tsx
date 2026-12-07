@@ -90,14 +90,16 @@ export function DiscoverGrid({ prompts, isLoading, currentPage, totalItems, item
     return (
       <div id="all-prompts" className="px-2 sm:px-4 lg:px-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-7">
         {Array.from({ length: 8 }).map((_, index) => (
-          <div key={index} className="bg-white rounded-lg shadow-md p-4 flex flex-col">
-            <div className="h-36 sm:h-40 bg-gray-200 rounded-md animate-pulse mb-4"></div>
-            <Skeleton className="h-6 w-2/3 mb-2" />
-            <Skeleton className="h-4 w-full mb-1" />
-            <Skeleton className="h-4 w-3/4 mb-4" />
-            <div className="mt-auto flex justify-between items-center">
-              <Skeleton className="h-8 w-16" />
-              <Skeleton className="h-8 w-24" />
+          <div key={index} className="bg-white rounded-xl shadow-xs border border-gray-100 overflow-hidden flex flex-col min-h-[316px]">
+            <div className="h-40 bg-gray-200 animate-pulse" />
+            <div className="p-4 flex-1 flex flex-col">
+              <Skeleton className="h-5 w-2/3 mb-2" />
+              <Skeleton className="h-4 w-full mb-1" />
+              <Skeleton className="h-4 w-3/4 mb-4" />
+              <div className="mt-auto pt-3 border-t border-gray-100 flex justify-between items-center">
+                <Skeleton className="h-6 w-20 rounded-full" />
+                <Skeleton className="h-8 w-16 rounded-full" />
+              </div>
             </div>
           </div>
         ))}

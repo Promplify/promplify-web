@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Route, BrowserRouter as Router, Routes } from "react-router-dom";
+import { Route, BrowserRouter as Router, Routes, useLocation } from "react-router-dom";
 import { Toaster } from "sonner";
 import { ChunkLoadErrorBoundary } from "./components/ChunkLoadErrorBoundary";
 import { useProductSessionTracking } from "./hooks/useProductSessionTracking";
@@ -20,11 +20,16 @@ const TemplatePage = lazy(() => import("./pages/template/TemplatePage"));
 const Templates = lazy(() => import("./pages/Templates"));
 const Terms = lazy(() => import("./pages/Terms"));
 
-function App() {
-  useProductSessionTracking();
+function ProductSessionTracker() {
+  const { pathname } = useLocation();
+  useProductSessionTracking(pathname);
+  return null;
+}
 
+function App() {
   return (
     <Router>
+      <ProductSessionTracker />
       {/* Increase bottom offset by 20px to avoid footer overlap */}
       <Toaster position="bottom-right" richColors offset={{ bottom: 60, right: 20 }} />
       <ChunkLoadErrorBoundary>

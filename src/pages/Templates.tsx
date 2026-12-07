@@ -6,9 +6,7 @@ import { Input } from "@/components/ui/input";
 import { trackPromptCreated, trackTemplateCtaClicked, trackTemplateOpened, trackTemplateSearch, trackTemplateUsed } from "@/lib/analytics";
 import { buildAuthPath } from "@/lib/authRedirect";
 import { supabase } from "@/lib/supabase";
-import { createPrompt } from "@/services/promptService";
-import { countTokens } from "gpt-tokenizer/model/gpt-4";
-import { recordTemplateSaved } from "@/services/productAnalyticsService";
+import { countTokensExact, estimateTokenCount } from "@/lib/tokenCounter";
 import { ArrowRight, Search, Sparkles, Tag, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useInView } from "react-intersection-observer";
@@ -137,7 +135,11 @@ export default function Templates() {
         return;
       }
 
-      const systemTokens = countTokens(template.system_prompt || "");
+      const [systemTokens, { createPrompt }, { recordTemplateSaved }] = await Promise.all([
+        countTokensExact(template.system_prompt || ""),
+        import("@/services/promptService"),
+        import("@/services/productAnalyticsService"),
+      ]);
       const userTokens = 0; // No user prompt initially
       const totalTokens = systemTokens + userTokens;
 
@@ -191,9 +193,9 @@ export default function Templates() {
     <>
       <SEO
         canonicalPath="/templates/"
-        title="AI Prompt Templates for ChatGPT and Claude - Promplify"
-        description="Browse reusable AI prompt templates for ChatGPT, Claude, content creation, coding, research, and repeatable prompt engineering workflows."
-        keywords="AI prompt templates, ChatGPT templates, Claude templates, prompt engineering templates, workflow prompts, reusable prompts"
+        title="AI Prompt Templates & Reusable Prompt Library | Promplify"
+        description="Browse reusable AI prompt templates for ChatGPT, Claude, and Gemini. Find coding, writing, marketing, and research prompts to save into your prompt library."
+        keywords="AI prompt templates, prompt library, ChatGPT prompt templates, Claude prompt templates, reusable prompts, prompt engineering templates, workflow prompts"
       />
       <div className="flex flex-col min-h-screen bg-linear-to-b from-white to-gray-50">
         <Navigation />
@@ -295,14 +297,22 @@ export default function Templates() {
               <span className="px-2 text-gray-300">•</span>
               <span>an open-source collection of ChatGPT prompts</span>
             </div>
-            <div className="max-w-6xl mx-auto space-y-3 min-h-[720px]">
+            <div className="max-w-6xl mx-auto space-y-3 min-h-[1020px]">
               {loading && page === 0 && templates.length === 0 ? (
                 <div className="space-y-3" aria-label="Loading templates">
                   {Array.from({ length: 4 }).map((_, idx) => (
-                    <div key={idx} className="h-44 rounded-lg border border-gray-200 bg-white p-5 animate-pulse">
-                      <div className="h-5 w-1/3 bg-gray-200 rounded mb-3" />
-                      <div className="h-4 w-24 bg-gray-100 rounded mb-4" />
-                      <div className="h-20 w-full bg-gray-100 rounded" />
+                    <div key={idx} className="min-h-[244px] rounded-lg border border-gray-200 bg-white p-5 animate-pulse">
+                      <div className="flex items-start justify-between gap-4 mb-4">
+                        <div className="flex-1">
+                          <div className="h-6 w-1/3 bg-gray-200 rounded mb-3" />
+                          <div className="flex gap-2.5">
+                            <div className="h-7 w-24 bg-gray-100 rounded-md" />
+                            <div className="h-7 w-28 bg-gray-100 rounded-md" />
+                          </div>
+                        </div>
+                        <div className="h-9 w-32 bg-gray-200 rounded-md shrink-0" />
+                      </div>
+                      <div className="h-28 sm:h-32 w-full bg-gray-100 rounded-md" />
                     </div>
                   ))}
                 </div>
@@ -323,8 +333,11 @@ export default function Templates() {
                         {template.title}
                       </h3>
                       <div className="flex items-center flex-wrap gap-2.5 text-sm">
-                        <div className="inline-flex items-center px-2.5 py-1 rounded-md bg-linear-to-r from-purple-50 to-purple-50/50 text-purple-700 border border-purple-100/80 shadow-xs shadow-purple-100/50">
-                          <span className="font-semibold">{countTokens(template.system_prompt)}</span>
+                        <div
+                          className="inline-flex items-center px-2.5 py-1 rounded-md bg-linear-to-r from-purple-50 to-purple-50/50 text-purple-700 border border-purple-100/80 shadow-xs shadow-purple-100/50"
+                          title="Estimated GPT-4 tokens"
+                        >
+                          <span className="font-semibold">~{estimateTokenCount(template.system_prompt)}</span>
                           <span className="ml-1 text-purple-500 font-medium">tokens</span>
                         </div>
                         {template.category && (

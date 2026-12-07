@@ -4,24 +4,24 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="canonical" href="https://promplify.com/" />
-    <title>Promplify - Amplify Your AI Potential</title>
+    <title>AI Prompt Library, Templates &amp; Prompt Management | Promplify</title>
     <meta
       name="description"
-      content="Create, organize, and optimize reusable AI prompts for ChatGPT, Claude, and other models. Build better workflows and get more consistent results with Promplify."
+      content="Build a reusable AI prompt library with curated AI prompt templates, version history, token tracking, and API access for ChatGPT, Claude, and Gemini."
     />
     <meta
       name="keywords"
-      content="AI prompts, prompt engineering, prompt optimization, AI tools, prompt management, artificial intelligence, LLM prompts, ChatGPT prompts"
+      content="AI prompt library, AI prompt templates, prompt management, prompt optimization, ChatGPT prompts, Claude prompts, AI workflow, prompt engineering, LLM prompts"
     />
     <meta name="author" content="Promplify" />
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://promplify.com/" />
-    <meta property="og:title" content="Promplify - AI Prompt Management & Optimization Platform" />
+    <meta property="og:title" content="AI Prompt Library, Templates &amp; Prompt Management | Promplify" />
     <meta
       property="og:description"
-      content="Create, organize, and optimize reusable AI prompts for ChatGPT, Claude, and other models. Build better workflows and get more consistent results with Promplify."
+      content="Build a reusable AI prompt library with curated AI prompt templates, version history, token tracking, and API access for ChatGPT, Claude, and Gemini."
     />
     <meta property="og:image" content="https://promplify.com/web-app-manifest-512x512.png" />
     <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
@@ -36,14 +36,26 @@
         "@context": "https://schema.org",
         "@type": "WebSite",
         "name": "Promplify",
-        "description": "AI prompt management and optimization platform for ChatGPT, Claude, and other AI models.",
+        "description": "Open-source AI prompt library, reusable AI prompt templates, and prompt management platform for ChatGPT, Claude, and Gemini.",
         "url": "https://promplify.com/",
         "publisher": {
           "@type": "Organization",
           "name": "Promplify",
           "url": "https://promplify.com/",
           "logo": "https://promplify.com/web-app-manifest-512x512.png"
-        }
+        },
+        "hasPart": [
+          {
+            "@type": "CollectionPage",
+            "name": "AI Prompt Templates & Reusable Prompt Library",
+            "url": "https://promplify.com/templates/"
+          },
+          {
+            "@type": "CollectionPage",
+            "name": "Community Prompts & Shared AI Prompt Library",
+            "url": "https://promplify.com/discover/"
+          }
+        ]
       }
     </script>
   </head>
@@ -52,7 +64,9 @@
     <noscript>
       <main>
         <h1>Promplify AI Prompt Management and Optimization</h1>
-        <p>Create, organize, and optimize reusable AI prompts for more consistent workflows.</p>
+        <p>
+          Build a reusable AI prompt library with curated AI prompt templates, version history, token tracking, and API access for ChatGPT, Claude, and Gemini.
+        </p>
       </main>
     </noscript>
     <div id="root">
@@ -74,15 +88,15 @@
       >
         <h1>Promplify AI Prompt Management and Optimization</h1>
         <p>
-          Create, organize, and optimize reusable AI prompts for ChatGPT, Claude, and other models. Build repeatable prompt libraries, track prompt versions,
-          and share tested templates across your team.
+          Build a reusable AI prompt library for ChatGPT, Claude, and Gemini. Browse curated AI prompt templates, track prompt versions and token budgets, and
+          connect managed prompts to production applications with scoped API tokens.
         </p>
         <section>
-          <h2>Core Prompt Workflows</h2>
+          <h2>Core AI Prompt Library Workflows</h2>
           <ul>
-            <li>Organize reusable prompts with tags, variables, and version history for consistent AI outputs.</li>
-            <li>Explore curated prompt templates and community-shared examples for coding, writing, and research.</li>
-            <li>Retrieve versioned prompts programmatically through the Promplify REST API with scoped API tokens.</li>
+            <li>Organize reusable prompts with categories, tags, variables, and version history for consistent LLM outputs.</li>
+            <li>Explore curated AI prompt templates and community-shared prompt examples for coding, writing, marketing, and research.</li>
+            <li>Retrieve pinned prompt versions programmatically through the Promplify REST API without redeploying application code.</li>
           </ul>
         </section>
         <nav aria-label="Primary links">
@@ -97,11 +111,6 @@
       const analyticsHosts = new Set(["promplify.com", "www.promplify.com"]);
 
       if (analyticsHosts.has(window.location.hostname)) {
-        const analyticsScript = document.createElement("script");
-        analyticsScript.async = true;
-        analyticsScript.src = "https://www.googletagmanager.com/gtag/js?id=G-YC641PMZ52";
-        document.head.append(analyticsScript);
-
         window.dataLayer = window.dataLayer || [];
         window.gtag = function () {
           window.dataLayer.push(arguments);
@@ -114,10 +123,52 @@
           function () {
             (window.clarity.q = window.clarity.q || []).push(arguments);
           };
-        const clarityScript = document.createElement("script");
-        clarityScript.async = true;
-        clarityScript.src = "https://www.clarity.ms/tag/yvrsncavs0";
-        document.head.appendChild(clarityScript);
+
+        let analyticsLoaded = false;
+        let fallbackTimer;
+        const interactionEvents = ["pointerdown", "keydown", "touchstart", "scroll"];
+
+        const loadAnalytics = () => {
+          if (analyticsLoaded) return;
+          analyticsLoaded = true;
+
+          if (fallbackTimer) {
+            window.clearTimeout(fallbackTimer);
+          }
+          interactionEvents.forEach((eventName) => {
+            window.removeEventListener(eventName, loadAnalytics);
+          });
+
+          const analyticsScript = document.createElement("script");
+          analyticsScript.async = true;
+          analyticsScript.src = "https://www.googletagmanager.com/gtag/js?id=G-YC641PMZ52";
+          document.head.append(analyticsScript);
+
+          const clarityScript = document.createElement("script");
+          clarityScript.async = true;
+          clarityScript.src = "https://www.clarity.ms/tag/yvrsncavs0";
+          document.head.append(clarityScript);
+        };
+
+        interactionEvents.forEach((eventName) => {
+          window.addEventListener(eventName, loadAnalytics, { once: true, passive: true });
+        });
+
+        const scheduleFallback = () => {
+          fallbackTimer = window.setTimeout(() => {
+            if ("requestIdleCallback" in window) {
+              window.requestIdleCallback(loadAnalytics, { timeout: 2000 });
+            } else {
+              loadAnalytics();
+            }
+          }, 4000);
+        };
+
+        if (document.readyState === "complete") {
+          scheduleFallback();
+        } else {
+          window.addEventListener("load", scheduleFallback, { once: true });
+        }
       }
     </script>
   </body>
