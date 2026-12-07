@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
+import { buildPublicTemplatesHeaders, buildPublicTemplatesUrl, fetchPublicPromptTemplates } from "../src/lib/publicTemplates.ts";
 import { hasPotentialSupabaseSession } from "../src/lib/supabaseSessionHint.ts";
 import { estimateTokenCount } from "../src/lib/tokenCounter.ts";
 
@@ -53,12 +54,53 @@ test("detects persisted or in-flight Supabase sessions accurately", () => {
   assert.equal(hasPotentialSupabaseSession(throwingStorage, "", ""), true);
 });
 
-test("keeps Supabase off the static homepage critical path", () => {
+test("keeps Supabase off the static homepage and templates critical paths", () => {
   assert.doesNotMatch(navigationTsx, /^import\s+.*from\s+["']@\/lib\/supabase["']/m);
   assert.doesNotMatch(navigationTsx, /^import\s+.*from\s+["']@\/services\/promptService["']/m);
   assert.doesNotMatch(userNavTsx, /^import\s+.*from\s+["']@\/lib\/supabase["']/m);
   assert.doesNotMatch(sessionTrackingTs, /^import\s+.*from\s+["']@\/lib\/supabase["']/m);
   assert.doesNotMatch(sessionTrackingTs, /^import\s+.*from\s+["']@\/services\/productAnalyticsService["']/m);
+  assert.doesNotMatch(templatesPage, /^import\s+.*from\s+["']@\/lib\/supabase["']/m);
+});
+
+test("fetches public prompt templates cleanly for both publishable and legacy keys", async () => {
+  const publishableHeaders = buildPublicTemplatesHeaders("sb_publishable_demo", 0, 29);
+  assert.equal(publishableHeaders.apikey, "sb_publishable_demo");
+  assert.equal(publishableHeaders.Authorization, undefined);
+  assert.equal(publishableHeaders.Range, "0-29");
+
+  const legacyHeaders = buildPublicTemplatesHeaders("eyJhbGciOiJIUzI1NiJ9.payload.sig", 30, 59);
+  assert.equal(legacyHeaders.Authorization, "Bearer eyJhbGciOiJIUzI1NiJ9.payload.sig");
+
+  const searchUrl = buildPublicTemplatesUrl("https://example.supabase.co/", "Claude");
+  assert.match(searchUrl, /^https:\/\/example\.supabase\.co\/rest\/v1\/prompt_template\?/);
+  assert.match(searchUrl, /or=%28title\.ilike\.%25Claude%25/);
+
+  let capturedUrl = "";
+  let capturedHeaders = {};
+  const mockFetch = async (input, init) => {
+    capturedUrl = String(input);
+    capturedHeaders = init?.headers ?? {};
+    return Response.json([
+      {
+        id: 1,
+        title: "Code Reviewer",
+        system_prompt: "Review this pull request.",
+        category: "Coding",
+        created_at: "2026-01-01T00:00:00Z",
+        updated_at: "2026-01-01T00:00:00Z",
+      },
+    ]);
+  };
+
+  const rows = await fetchPublicPromptTemplates(0, 29, "", mockFetch, {
+    url: "https://example.supabase.co",
+    key: "sb_publishable_demo",
+  });
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].title, "Code Reviewer");
+  assert.match(capturedUrl, /order=created_at\.desc/);
+  assert.equal(capturedHeaders.apikey, "sb_publishable_demo");
 });
 
 test("defers third-party analytics and Sentry off the initial render path", () => {
@@ -67,10 +109,11 @@ test("defers third-party analytics and Sentry off the initial render path", () =
   assert.match(mainTsx, /createRoot\(document\.getElementById\("root"\)!\)\.render\(<App \/>\);[\s\S]*scheduleSentryInit/);
 });
 
-test("keeps sitemap concise and includes CollectionPage structured data for templates", () => {
+test("keeps sitemap concise and includes CollectionPage structured data and route preloads", () => {
   assert.doesNotMatch(sitemapXml, /<changefreq>/);
   assert.doesNotMatch(sitemapXml, /<priority>/);
   assert.match(sitemapXml, /<lastmod>2026-12-07<\/lastmod>/);
   assert.match(routeGenerator, /"@type": "CollectionPage"/);
   assert.match(routeGenerator, /"@type": "ItemList"/);
+  assert.match(routeGenerator, /preloadChunkPrefix: "Templates-"/);
 });

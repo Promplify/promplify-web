@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 const distDir = path.resolve("dist");
@@ -35,6 +35,7 @@ const routes = [
   {
     outputPath: "templates",
     urlPath: "/templates/",
+    preloadChunkPrefix: "Templates-",
     title: "AI Prompt Templates & Reusable Prompt Library | Promplify",
     heading: "Reusable AI prompt templates",
     description:
@@ -141,6 +142,7 @@ const routes = [
   {
     outputPath: "discover",
     urlPath: "/discover/",
+    preloadChunkPrefix: "Discover-",
     title: "Community Prompts, Shared AI Prompts & Prompt Library - Promplify",
     heading: "Discover shared AI prompts",
     description:
@@ -203,6 +205,7 @@ const routes = [
   {
     outputPath: "api-docs",
     urlPath: "/api-docs/",
+    preloadChunkPrefix: "ApiDocs-",
     title: "Prompt API Documentation - Promplify",
     heading: "Promplify API documentation",
     description:
@@ -345,7 +348,7 @@ const buildPrerenderedMain = (route) => {
     .join("\n");
 };
 
-const applyRouteMetadata = (html, route) => {
+const applyRouteMetadata = (html, route, assetFiles = []) => {
   const url = `https://promplify.com${route.urlPath}`;
   let output = html;
 
@@ -366,6 +369,16 @@ const applyRouteMetadata = (html, route) => {
     output = upsertTag(output, metaTagPattern("name", "robots"), buildMetaTag("name", "robots", route.robots));
   }
 
+  if (route.preloadChunkPrefix) {
+    const chunkFile = assetFiles.find((file) => file.startsWith(route.preloadChunkPrefix) && file.endsWith(".js"));
+    if (chunkFile) {
+      const preloadTag = `<link rel="modulepreload" crossorigin href="/assets/${chunkFile}" />`;
+      if (!output.includes(preloadTag)) {
+        output = output.replace("</head>", `    ${preloadTag}\n  </head>`);
+      }
+    }
+  }
+
   if (route.structuredData) {
     const jsonLd = JSON.stringify(route.structuredData, null, 2);
     output = upsertTag(output, /<script type="application\/ld\+json">[\s\S]*?<\/script>/, `<script type="application/ld+json">\n${jsonLd}\n    </script>`);
@@ -382,13 +395,13 @@ const applyRouteMetadata = (html, route) => {
 };
 
 const main = async () => {
-  const sourceHtml = await readFile(sourceHtmlPath, "utf8");
+  const [sourceHtml, assetFiles] = await Promise.all([readFile(sourceHtmlPath, "utf8"), readdir(path.join(distDir, "assets")).catch(() => [])]);
 
   await Promise.all(
     routes.map(async (route) => {
       const routeDir = path.join(distDir, route.outputPath);
       await mkdir(routeDir, { recursive: true });
-      await writeFile(path.join(routeDir, "index.html"), applyRouteMetadata(sourceHtml, route), "utf8");
+      await writeFile(path.join(routeDir, "index.html"), applyRouteMetadata(sourceHtml, route, assetFiles), "utf8");
     })
   );
 };

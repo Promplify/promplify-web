@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { trackPromptCreated, trackTemplateCtaClicked, trackTemplateOpened, trackTemplateSearch, trackTemplateUsed } from "@/lib/analytics";
 import { buildAuthPath } from "@/lib/authRedirect";
-import { supabase } from "@/lib/supabase";
+import { fetchPublicPromptTemplates, type PublicPromptTemplate } from "@/lib/publicTemplates";
 import { countTokensExact, estimateTokenCount } from "@/lib/tokenCounter";
 import { ArrowRight, Search, Sparkles, Tag, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -14,14 +14,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { v4 as uuidv4 } from "uuid";
 
-type Template = {
-  id: number;
-  title: string;
-  system_prompt: string;
-  category: string;
-  created_at: string;
-  updated_at: string;
-};
+type Template = PublicPromptTemplate;
 
 const PAGE_SIZE = 30;
 const templateQuickFilters = ["ChatGPT", "Claude", "Marketing", "Writing", "Coding", "Workflow"];
@@ -49,16 +42,8 @@ export default function Templates() {
     try {
       const from = targetPage * PAGE_SIZE;
       const to = from + (PAGE_SIZE - 1);
+      const data = await fetchPublicPromptTemplates(from, to, queryValue);
 
-      let query = supabase.from("prompt_template").select("*");
-
-      if (queryValue) {
-        query = query.or(`title.ilike.%${queryValue}%,system_prompt.ilike.%${queryValue}%,category.ilike.%${queryValue}%`);
-      }
-
-      const { data, error } = await query.range(from, to).order("created_at", { ascending: false });
-
-      if (error) throw error;
       if (requestId !== requestIdRef.current) return;
 
       if (data.length < PAGE_SIZE) {
@@ -127,6 +112,7 @@ export default function Templates() {
 
   const handleUseTemplate = async (template: Template) => {
     try {
+      const { supabase } = await import("@/lib/supabase");
       const session = await supabase.auth.getSession();
       if (!session.data.session?.user.id) {
         trackTemplateCtaClicked("create_library");
