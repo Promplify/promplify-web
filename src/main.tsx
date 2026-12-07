@@ -12,7 +12,14 @@ createRoot(document.getElementById("root")!).render(<App />);
 const sentryDsn = resolveSentryDsn(window.location.hostname, import.meta.env.VITE_SENTRY_DSN);
 
 if (sentryDsn) {
+  let sentryStarted = false;
+
   const initSentry = () => {
+    if (sentryStarted) return;
+    sentryStarted = true;
+    window.removeEventListener("error", initSentry);
+    window.removeEventListener("unhandledrejection", initSentry);
+
     void import("@sentry/react").then((Sentry) => {
       Sentry.init({
         dsn: sentryDsn,
@@ -34,17 +41,20 @@ if (sentryDsn) {
     });
   };
 
+  window.addEventListener("error", initSentry, { once: true });
+  window.addEventListener("unhandledrejection", initSentry, { once: true });
+
   const scheduleSentryInit = () => {
     if (typeof window.requestIdleCallback === "function") {
       window.requestIdleCallback(initSentry, { timeout: 3000 });
     } else {
-      globalThis.setTimeout(initSentry, 1500);
+      globalThis.setTimeout(initSentry, 1000);
     }
   };
 
   if (document.readyState === "complete") {
-    window.setTimeout(scheduleSentryInit, 1500);
+    globalThis.setTimeout(scheduleSentryInit, 4000);
   } else {
-    window.addEventListener("load", () => window.setTimeout(scheduleSentryInit, 1500), { once: true });
+    window.addEventListener("load", () => globalThis.setTimeout(scheduleSentryInit, 4000), { once: true });
   }
 }

@@ -16,7 +16,7 @@ import { v4 as uuidv4 } from "uuid";
 
 type Template = PublicPromptTemplate;
 
-const PAGE_SIZE = 30;
+const PAGE_SIZE = 15;
 const templateQuickFilters = ["ChatGPT", "Claude", "Marketing", "Writing", "Coding", "Workflow"];
 
 export default function Templates() {
