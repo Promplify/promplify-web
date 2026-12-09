@@ -1,4 +1,12 @@
 /templates /templates/ 301
+/templates/coding /templates/coding/ 301
+/templates/writing /templates/writing/ 301
+/templates/marketing /templates/marketing/ 301
+/templates/research /templates/research/ 301
+/templates/data-sql /templates/data-sql/ 301
+/templates/product /templates/product/ 301
+/templates/support /templates/support/ 301
+/templates/workflows /templates/workflows/ 301
 /discover /discover/ 301
 /api-docs /api-docs/ 301
 /api /api-docs/ 301

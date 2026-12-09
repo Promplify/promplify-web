@@ -58,6 +58,9 @@ function App() {
             <Route path="/terms" element={<Terms />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/templates" element={<Templates />} />
+            <Route path="/templates/" element={<Templates />} />
+            <Route path="/templates/:category" element={<Templates />} />
+            <Route path="/templates/:category/" element={<Templates />} />
             <Route path="/template/:id" element={<TemplatePage />} />
             <Route path="/share/:token" element={<SharedPromptPage />} />
             <Route path="/discover" element={<Discover />} />

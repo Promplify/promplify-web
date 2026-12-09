@@ -13,7 +13,156 @@ const publisher = {
   logo: defaultImage,
 };
 
+const categoryDefinitions = [
+  {
+    slug: "coding",
+    label: "Coding",
+    description: "Structured AI prompt templates for code review, debugging, refactoring, architecture design, and automated testing.",
+    keywords: "coding prompt templates, AI code review prompts, software engineering prompts, ChatGPT coding prompts, Claude coding prompts",
+    highlights: [
+      "Code review, pull request feedback, and security audit system prompts with structured checklists.",
+      "Debugging, refactoring, test generation, and API architecture templates ready for ChatGPT, Claude, and Gemini.",
+    ],
+  },
+  {
+    slug: "writing",
+    label: "Writing",
+    description: "Editorial and technical writing prompt templates for documentation, copy editing, content outlines, and clear communication.",
+    keywords: "writing prompt templates, technical writing prompts, editorial AI prompts, copyediting prompts, ChatGPT writing templates",
+    highlights: [
+      "Technical documentation, release note drafting, and clarity-focused copy editing templates.",
+      "Structured tone, audience, and style-guide variables for repeatable editorial workflows.",
+    ],
+  },
+  {
+    slug: "marketing",
+    label: "Marketing",
+    description: "Growth and marketing AI prompt templates for positioning, landing page copy, SEO briefs, campaign messaging, and launch plans.",
+    keywords: "marketing prompt templates, SEO prompt templates, growth marketing AI prompts, product messaging prompts",
+    highlights: [
+      "Product positioning, landing page messaging, and SEO content brief prompt templates.",
+      "Campaign planning, customer persona research, and lifecycle email frameworks.",
+    ],
+  },
+  {
+    slug: "research",
+    label: "Research",
+    description: "Deep research and synthesis prompt templates for literature review, competitive analysis, structured briefings, and verification.",
+    keywords: "research prompt templates, synthesis AI prompts, competitive analysis prompts, literature review prompts",
+    highlights: [
+      "Evidence-first synthesis, competitive benchmarking, and source comparison templates.",
+      "Executive briefing and structured takeaway extraction prompts for long documents.",
+    ],
+  },
+  {
+    slug: "data-sql",
+    label: "Data & SQL",
+    description: "SQL query generation, schema design, data modeling, KPI analysis, and structured extraction prompt templates.",
+    keywords: "SQL prompt templates, data analysis AI prompts, database schema prompts, analytics prompt engineering",
+    highlights: [
+      "PostgreSQL and analytical SQL query drafting, optimization, and schema review templates.",
+      "KPI breakdown, anomaly investigation, and structured JSON/CSV extraction prompts.",
+    ],
+  },
+  {
+    slug: "product",
+    label: "Product",
+    description: "Product management prompt templates for PRDs, user interview synthesis, roadmap prioritization, and release specs.",
+    keywords: "product management prompt templates, PRD AI prompts, user research prompts, product spec templates",
+    highlights: [
+      "PRD drafting, feature scoping, acceptance criteria, and stakeholder alignment templates.",
+      "User feedback synthesis, onboarding flow audits, and experiment hypothesis framing.",
+    ],
+  },
+  {
+    slug: "support",
+    label: "Support",
+    description: "Customer support and operations prompt templates for bug triage, help center drafting, escalation summaries, and empathetic replies.",
+    keywords: "customer support prompt templates, helpdesk AI prompts, ticket triage prompts, support operations templates",
+    highlights: [
+      "Bug reproduction triage, customer escalation handoffs, and root-cause summary prompts.",
+      "Help center knowledge-base articles and clear, empathetic support response templates.",
+    ],
+  },
+  {
+    slug: "workflows",
+    label: "Workflows",
+    description: "Multi-step AI workflow prompt templates for agentic pipelines, structured JSON outputs, checklists, and repeatable automation.",
+    keywords: "AI workflow prompt templates, structured output prompts, automation prompt templates, multi-step prompt chains",
+    highlights: [
+      "Deterministic JSON schema extraction, classification, and multi-stage agentic workflow prompts.",
+      "Reusable variable-driven templates ready to call via the Promplify REST API.",
+    ],
+  },
+];
+
+const categoryRoutes = categoryDefinitions.map((category) => {
+  const urlPath = `/templates/${category.slug}/`;
+  const canonicalUrl = `https://promplify.com${urlPath}`;
+
+  return {
+    outputPath: `templates/${category.slug}`,
+    urlPath,
+    preloadChunkPrefix: "Templates-",
+    title: `${category.label} AI Prompt Templates | Promplify`,
+    heading: `${category.label} Prompt Templates`,
+    description: category.description,
+    keywords: category.keywords,
+    structuredData: {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "CollectionPage",
+          name: `${category.label} Prompt Templates`,
+          url: canonicalUrl,
+          description: category.description,
+          isPartOf: {
+            "@type": "WebSite",
+            name: "Promplify",
+            url: "https://promplify.com/",
+          },
+          publisher,
+        },
+        {
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            {
+              "@type": "ListItem",
+              position: 1,
+              name: "Home",
+              item: "https://promplify.com/",
+            },
+            {
+              "@type": "ListItem",
+              position: 2,
+              name: "Templates",
+              item: "https://promplify.com/templates/",
+            },
+            {
+              "@type": "ListItem",
+              position: 3,
+              name: category.label,
+              item: canonicalUrl,
+            },
+          ],
+        },
+      ],
+    },
+    sections: [
+      {
+        title: `Curated ${category.label} prompt templates`,
+        items: category.highlights,
+      },
+      {
+        title: "Explore more template categories",
+        items: categoryDefinitions.map((item) => `${item.label} AI Prompt Templates (/templates/${item.slug}/)`),
+      },
+    ],
+  };
+});
+
 const routes = [
+  ...categoryRoutes,
   {
     outputPath: "auth",
     urlPath: "/auth/",

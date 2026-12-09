@@ -5,16 +5,34 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { AI_PLATFORMS, composePromptLaunchText, launchPromptInAiPlatform, type AiPlatformId } from "@/lib/aiPlatforms";
 import { getErrorMessage } from "@/lib/errors";
+import { extractPromptVariables, substitutePromptVariables } from "@/lib/promptVariables";
 import { supabase } from "@/lib/supabase";
 import { likeDiscoverPrompt, saveDiscoverPromptToMyList, unlikeDiscoverPrompt } from "@/services/plazaService";
 import { getTagsByPromptId } from "@/services/promptService";
 import { DiscoverProfile, DiscoverPrompt, DiscoverPromptRow } from "@/types/discover";
 import { Tag } from "@/types/prompt";
-import { ArrowUp, Check, ChevronRight, Copy, Save, Share2, ThumbsUp, Trash } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ArrowUp, Bot, Braces, Check, ChevronRight, Copy, ExternalLink, Save, Share2, ThumbsUp, Trash } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { SiClaude, SiGooglegemini, SiPerplexity } from "react-icons/si";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
+
+const renderPlatformIcon = (platformId: AiPlatformId) => {
+  switch (platformId) {
+    case "chatgpt":
+      return <Bot className="h-3.5 w-3.5" aria-hidden="true" />;
+    case "claude":
+      return <SiClaude className="h-3.5 w-3.5" aria-hidden="true" />;
+    case "gemini":
+      return <SiGooglegemini className="h-3.5 w-3.5" aria-hidden="true" />;
+    case "perplexity":
+      return <SiPerplexity className="h-3.5 w-3.5" aria-hidden="true" />;
+  }
+};
 
 export default function DiscoverPromptPage() {
   const { id } = useParams();
@@ -23,6 +41,7 @@ export default function DiscoverPromptPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [copiedFilled, setCopiedFilled] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [discoverPrompt, setDiscoverPrompt] = useState<DiscoverPrompt | null>(null);
   const [user, setUser] = useState<DiscoverProfile | null>(null);
@@ -32,6 +51,7 @@ export default function DiscoverPromptPage() {
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [tags, setTags] = useState<Pick<Tag, "id" | "name">[]>([]);
   const [showBackToTop, setShowBackToTop] = useState(false);
+  const [variableValues, setVariableValues] = useState<Record<string, string>>({});
   const [metaData, setMetaData] = useState({
     title: "Prompt Details | Promplify Discover",
     description: "Explore AI prompts shared by the Promplify community",
@@ -132,6 +152,7 @@ export default function DiscoverPromptPage() {
     };
 
     if (id) {
+      setVariableValues({});
       fetchData();
     }
   }, [id]);
@@ -204,17 +225,26 @@ export default function DiscoverPromptPage() {
     }
   };
 
+  const rawSystemPrompt = discoverPrompt?.prompt?.system_prompt || discoverPrompt?.prompt?.content || "";
+  const rawUserPrompt = discoverPrompt?.prompt?.user_prompt || "";
+
+  const detectedVariables = useMemo(() => extractPromptVariables(rawSystemPrompt, rawUserPrompt), [rawSystemPrompt, rawUserPrompt]);
+  const filledSystemPrompt = useMemo(() => substitutePromptVariables(rawSystemPrompt, variableValues), [rawSystemPrompt, variableValues]);
+  const filledUserPrompt = useMemo(() => substitutePromptVariables(rawUserPrompt, variableValues), [rawUserPrompt, variableValues]);
+  const launchText = useMemo(() => composePromptLaunchText(rawSystemPrompt, rawUserPrompt, variableValues), [rawSystemPrompt, rawUserPrompt, variableValues]);
+  const hasFilledValues = Object.values(variableValues).some((value) => Boolean(value));
+
   const handleCopy = async () => {
     if (!discoverPrompt?.prompt) return;
 
     const parts = [];
-    if (discoverPrompt.prompt.system_prompt) {
-      parts.push(`System Prompt:\n${discoverPrompt.prompt.system_prompt}`);
+    if (filledSystemPrompt) {
+      parts.push(`System Prompt:\n${filledSystemPrompt}`);
     }
-    if (discoverPrompt.prompt.user_prompt) {
-      parts.push(`User Prompt:\n${discoverPrompt.prompt.user_prompt}`);
+    if (filledUserPrompt) {
+      parts.push(`User Prompt:\n${filledUserPrompt}`);
     }
-    const content = parts.join("\n\n") || discoverPrompt.prompt.content || "";
+    const content = parts.join("\n\n") || "";
 
     try {
       await navigator.clipboard.writeText(content);
@@ -224,6 +254,27 @@ export default function DiscoverPromptPage() {
     } catch {
       toast.error("Failed to copy to clipboard");
     }
+  };
+
+  const handleCopyFilledPrompt = async () => {
+    try {
+      await navigator.clipboard.writeText(launchText);
+      setCopiedFilled(true);
+      setTimeout(() => setCopiedFilled(false), 1800);
+      toast.success("Filled prompt copied to clipboard");
+    } catch {
+      toast.error("Failed to copy to clipboard");
+    }
+  };
+
+  const handleLaunchAi = async (platformId: AiPlatformId) => {
+    await launchPromptInAiPlatform(platformId, launchText, (type, message) => {
+      if (type === "info") {
+        toast.info(message);
+      } else {
+        toast.error(message);
+      }
+    });
   };
 
   const handleShare = (platform: string) => {
@@ -350,6 +401,7 @@ export default function DiscoverPromptPage() {
           title="Prompt Not Found | Promplify Discover"
           description="The prompt you're looking for might have been removed or is no longer accessible"
           canonicalPath={`/discover/prompt/${id}`}
+          robots="noindex, nofollow"
         />
         <Navigation />
         <main className="flex-1 min-h-screen w-full max-w-7xl mx-auto px-4 sm:px-7 py-8 sm:py-12">
@@ -571,6 +623,86 @@ export default function DiscoverPromptPage() {
 
           {/* Prompt Body */}
           <div className="px-5 sm:px-8 py-6 space-y-6">
+            {/* 4-Platform AI Launch Bar */}
+            <div className="rounded-lg border border-zinc-200 bg-[#FAFAFB] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div className="text-xs font-semibold text-zinc-900">Try this prompt in AI</div>
+                <p className="text-xs text-zinc-500">Opens with your filled variables ready to run (Gemini copies full text to clipboard).</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {AI_PLATFORMS.map((platform) => (
+                  <Button
+                    key={platform.id}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void handleLaunchAi(platform.id)}
+                    className="h-8 px-3 text-xs border-zinc-200 bg-white text-zinc-800 hover:bg-zinc-50 hover:text-zinc-950 gap-1.5"
+                  >
+                    {renderPlatformIcon(platform.id)}
+                    <span>{platform.name}</span>
+                    <ExternalLink className="h-3 w-3 text-zinc-400" aria-hidden="true" />
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            {/* Interactive {{variable}} Fill Bar */}
+            {detectedVariables.length > 0 && (
+              <section className="rounded-lg border border-zinc-200 bg-white p-4 space-y-3" aria-label="Prompt variables">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Braces className="h-4 w-4 text-[#4C1D95]" />
+                    <h2 className="text-sm font-semibold text-zinc-950">Fill Variables ({detectedVariables.length})</h2>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {hasFilledValues && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setVariableValues({})}
+                        className="h-7 px-2 text-xs text-zinc-600 hover:text-zinc-950"
+                      >
+                        Clear
+                      </Button>
+                    )}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void handleCopyFilledPrompt()}
+                      className="h-7 px-2.5 text-xs border-[#DDD6FE] bg-[#F5F3FF] text-[#4C1D95] hover:bg-[#EDE9FE]"
+                    >
+                      {copiedFilled ? <Check className="h-3.5 w-3.5 mr-1 text-emerald-600" /> : <Copy className="h-3.5 w-3.5 mr-1" />}
+                      {copiedFilled ? "Copied" : "Copy Filled"}
+                    </Button>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {detectedVariables.map((varName) => (
+                    <div key={varName} className="space-y-1">
+                      <Label htmlFor={`discover-var-${varName}`} className="text-xs font-mono text-[#4C1D95]">
+                        {`{{${varName}}}`}
+                      </Label>
+                      <Input
+                        id={`discover-var-${varName}`}
+                        value={variableValues[varName] || ""}
+                        onChange={(e) =>
+                          setVariableValues((prev) => ({
+                            ...prev,
+                            [varName]: e.target.value,
+                          }))
+                        }
+                        placeholder={`Value for ${varName}`}
+                        className="h-8 text-xs border-zinc-200 bg-white focus-visible:ring-[#2C106A]"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
             <div>
               <div className="flex items-center justify-between mb-2.5">
                 <h2 className="text-sm font-semibold text-zinc-900">System Prompt</h2>
@@ -579,7 +711,7 @@ export default function DiscoverPromptPage() {
                 </Badge>
               </div>
               <div className="p-4 sm:p-5 bg-[#FAFAFB] rounded-lg border border-zinc-200 font-mono text-xs sm:text-sm leading-relaxed text-zinc-800 whitespace-pre-wrap wrap-break-word overflow-auto">
-                {discoverPrompt.prompt.system_prompt}
+                {filledSystemPrompt}
               </div>
             </div>
 
@@ -587,7 +719,7 @@ export default function DiscoverPromptPage() {
               <div>
                 <h2 className="text-sm font-semibold text-zinc-900 mb-2.5">User Prompt</h2>
                 <div className="p-4 sm:p-5 bg-[#FAFAFB] rounded-lg border border-zinc-200 font-mono text-xs sm:text-sm leading-relaxed text-zinc-800 whitespace-pre-wrap wrap-break-word overflow-auto">
-                  {discoverPrompt.prompt.user_prompt}
+                  {filledUserPrompt}
                 </div>
               </div>
             )}

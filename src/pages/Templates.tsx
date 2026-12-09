@@ -6,10 +6,11 @@ import { Input } from "@/components/ui/input";
 import { trackPromptCreated, trackTemplateCtaClicked, trackTemplateOpened, trackTemplateSearch, trackTemplateUsed } from "@/lib/analytics";
 import { buildAuthPath } from "@/lib/authRedirect";
 import { fetchPublicPromptTemplates, type PublicPromptTemplate } from "@/lib/publicTemplates";
+import { TEMPLATE_CATEGORIES, getTemplateCategoryBySlug } from "@/lib/templateCategories";
 import { countTokensExact, estimateTokenCount } from "@/lib/tokenCounter";
-import { ArrowRight, ExternalLink, Search, Tag, X } from "lucide-react";
+import { ArrowRight, ChevronRight, ExternalLink, Search, Tag, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { v4 as uuidv4 } from "uuid";
 
@@ -19,25 +20,31 @@ const PAGE_SIZE = 15;
 const templateQuickFilters = ["ChatGPT", "Claude", "Marketing", "Writing", "Coding", "Workflow"];
 
 export default function Templates() {
+  const { category } = useParams<{ category?: string }>();
+  const activeCategory = category ? getTemplateCategoryBySlug(category) : undefined;
+  const isUnknownCategory = Boolean(category && !activeCategory);
+  const activeCategoryName = activeCategory?.name || "";
+
   const [templates, setTemplates] = useState<Template[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!isUnknownCategory);
   const [hasMore, setHasMore] = useState(true);
   const [page, setPage] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
   const requestIdRef = useRef(0);
   const latestQueryRef = useRef(debouncedSearchQuery);
+  const latestCategoryRef = useRef(activeCategoryName);
   const searchSurfaceRef = useRef<Parameters<typeof trackTemplateSearch>[1]>("search_input");
   const lastTrackedSearchRef = useRef("");
   const navigate = useNavigate();
 
-  const fetchTemplates = useCallback(async (targetPage: number, queryValue: string) => {
+  const fetchTemplates = useCallback(async (targetPage: number, queryValue: string, categoryFilter: string) => {
     const requestId = ++requestIdRef.current;
     setLoading(true);
     try {
       const from = targetPage * PAGE_SIZE;
       const to = from + (PAGE_SIZE - 1);
-      const data = await fetchPublicPromptTemplates(from, to, queryValue);
+      const data = await fetchPublicPromptTemplates(from, to, queryValue, fetch, undefined, categoryFilter);
 
       if (requestId !== requestIdRef.current) return;
 
@@ -83,6 +90,10 @@ export default function Templates() {
     searchSurfaceRef.current = "search_input";
   }, [debouncedSearchQuery]);
 
+  useEffect(() => {
+    latestCategoryRef.current = activeCategoryName;
+  }, [activeCategoryName]);
+
   const applyTemplateSearch = (query: string, surface: Parameters<typeof trackTemplateSearch>[1]) => {
     searchSurfaceRef.current = surface;
     setSearchQuery(query);
@@ -95,16 +106,23 @@ export default function Templates() {
   };
 
   useEffect(() => {
+    if (isUnknownCategory) {
+      setLoading(false);
+      setTemplates([]);
+      setHasMore(false);
+      return;
+    }
+
     setPage(0);
     setHasMore(true);
     setTemplates([]);
-    fetchTemplates(0, debouncedSearchQuery);
-  }, [debouncedSearchQuery, fetchTemplates]);
+    void fetchTemplates(0, debouncedSearchQuery, activeCategoryName);
+  }, [activeCategoryName, debouncedSearchQuery, fetchTemplates, isUnknownCategory]);
 
   useEffect(() => {
-    if (page === 0) return;
-    fetchTemplates(page, latestQueryRef.current);
-  }, [page, fetchTemplates]);
+    if (page === 0 || isUnknownCategory) return;
+    void fetchTemplates(page, latestQueryRef.current, latestCategoryRef.current);
+  }, [page, fetchTemplates, isUnknownCategory]);
 
   const handleUseTemplate = async (template: Template) => {
     try {
@@ -117,18 +135,18 @@ export default function Templates() {
         return;
       }
 
-      const [systemTokens, { createPrompt }, { recordTemplateSaved }] = await Promise.all([
+      const [systemTokens, userTokens, { createPrompt }, { recordTemplateSaved }] = await Promise.all([
         countTokensExact(template.system_prompt || ""),
+        countTokensExact(template.user_prompt || ""),
         import("@/services/promptService"),
         import("@/services/productAnalyticsService"),
       ]);
-      const userTokens = 0;
       const totalTokens = systemTokens + userTokens;
 
       const promptData = {
         id: uuidv4(),
         title: template.title,
-        description: "",
+        description: template.description || "",
         content: "",
         version: "1.0.0",
         token_count: totalTokens,
@@ -140,7 +158,7 @@ export default function Templates() {
         temperature: 0.7,
         max_tokens: 2000,
         system_prompt: template.system_prompt,
-        user_prompt: "",
+        user_prompt: template.user_prompt || "",
         category_id: null,
         user_id: session.data.session.user.id,
       };
@@ -171,13 +189,52 @@ export default function Templates() {
     }
   };
 
+  if (isUnknownCategory) {
+    return (
+      <>
+        <SEO
+          canonicalPath={`/templates/${category}/`}
+          title="Category Not Found | Promplify"
+          description="The requested prompt template category could not be found."
+          robots="noindex, nofollow"
+        />
+        <div className="flex flex-col min-h-screen bg-white text-zinc-950">
+          <Navigation />
+          <main className="flex-1 min-h-screen w-full max-w-7xl mx-auto px-4 sm:px-7 py-16 flex items-center justify-center">
+            <div className="text-center max-w-md border border-zinc-200 bg-[#FAFAFB] rounded-xl p-8">
+              <h1 className="text-2xl font-semibold text-zinc-950 mb-2">Category Not Found</h1>
+              <p className="text-sm text-zinc-600 mb-6">
+                We could not find a prompt template category matching &ldquo;{category}&rdquo;. Explore our curated categories instead.
+              </p>
+              <div className="flex items-center justify-center gap-3">
+                <Button variant="outline" onClick={() => navigate("/templates/")} className="border-zinc-200 bg-white">
+                  Browse All Templates
+                </Button>
+                <Button onClick={() => navigate("/")} className="bg-[#2C106A] hover:bg-[#1E0B4B] text-white">
+                  Return Home
+                </Button>
+              </div>
+            </div>
+          </main>
+          <Footer />
+        </div>
+      </>
+    );
+  }
+
+  const seoTitle = activeCategory ? activeCategory.seoTitle : "AI Prompt Templates & Reusable Prompt Library | Promplify";
+  const seoDescription = activeCategory
+    ? activeCategory.seoDescription
+    : "Browse reusable AI prompt templates for ChatGPT, Claude, Gemini, and Perplexity. Find coding, writing, marketing, and research prompts to save into your prompt library.";
+  const canonicalPath = activeCategory ? `/templates/${activeCategory.slug}/` : "/templates/";
+
   return (
     <>
       <SEO
-        canonicalPath="/templates/"
-        title="AI Prompt Templates & Reusable Prompt Library | Promplify"
-        description="Browse reusable AI prompt templates for ChatGPT, Claude, and Gemini. Find coding, writing, marketing, and research prompts to save into your prompt library."
-        keywords="AI prompt templates, prompt library, ChatGPT prompt templates, Claude prompt templates, reusable prompts, prompt engineering templates, workflow prompts"
+        canonicalPath={canonicalPath}
+        title={seoTitle}
+        description={seoDescription}
+        keywords="AI prompt templates, prompt library, ChatGPT prompt templates, Claude prompt templates, Gemini prompt templates, Perplexity prompt templates, reusable prompts, prompt engineering templates"
       />
       <div className="flex flex-col min-h-screen bg-white text-zinc-950">
         <Navigation />
@@ -187,12 +244,27 @@ export default function Templates() {
           <section className="border-b border-zinc-200 bg-[#FAFAFB] py-10 sm:py-14">
             <div className="max-w-7xl mx-auto px-4 sm:px-7">
               <div className="max-w-3xl">
-                <div className="inline-flex items-center gap-2 mb-4 px-2.5 py-1 rounded-md bg-[#F5F3FF] text-[#4C1D95] text-xs font-medium border border-[#DDD6FE]">
-                  <span>Prompt Library &middot; Ready for ChatGPT, Claude, and Gemini</span>
-                </div>
-                <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-zinc-950 mb-3">Reusable AI Prompt Templates</h1>
+                {activeCategory ? (
+                  <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-zinc-500 mb-4">
+                    <Link to="/templates/" className="hover:text-zinc-950 transition-colors">
+                      Templates
+                    </Link>
+                    <ChevronRight className="w-3.5 h-3.5 text-zinc-400" />
+                    <span className="font-medium text-zinc-900">{activeCategory.label}</span>
+                  </nav>
+                ) : (
+                  <div className="inline-flex items-center gap-2 mb-4 px-2.5 py-1 rounded-md bg-[#F5F3FF] text-[#4C1D95] text-xs font-medium border border-[#DDD6FE]">
+                    <span>Prompt Library &middot; Ready for ChatGPT, Claude, Gemini, and Perplexity</span>
+                  </div>
+                )}
+
+                <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-zinc-950 mb-3">
+                  {activeCategory ? `${activeCategory.label} Prompt Templates` : "Reusable AI Prompt Templates"}
+                </h1>
                 <p className="text-zinc-600 text-base sm:text-lg leading-relaxed mb-6">
-                  Start faster with structured prompt templates for writing, coding, research, marketing, and repeatable AI workflows.
+                  {activeCategory
+                    ? activeCategory.description
+                    : "Start faster with structured prompt templates for writing, coding, research, marketing, and repeatable AI workflows."}
                 </p>
                 <div className="flex flex-wrap items-center gap-3">
                   <Button
@@ -220,8 +292,36 @@ export default function Templates() {
             </div>
           </section>
 
-          {/* Search, Filters & Grid */}
+          {/* Categories, Search, Filters & Grid */}
           <section className="max-w-7xl mx-auto px-4 sm:px-7 py-8 sm:py-12">
+            {/* Canonical Category Links */}
+            <nav aria-label="Template categories" className="flex flex-wrap items-center gap-2 mb-6">
+              <Link
+                to="/templates/"
+                className={`px-3 py-1.5 rounded-md border text-xs font-medium transition-colors ${
+                  !activeCategory
+                    ? "bg-[#2C106A] text-white border-[#2C106A]"
+                    : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-950"
+                }`}
+              >
+                All Categories
+              </Link>
+              {TEMPLATE_CATEGORIES.map((cat) => {
+                const isActive = activeCategory?.slug === cat.slug;
+                return (
+                  <Link
+                    key={cat.slug}
+                    to={`/templates/${cat.slug}/`}
+                    className={`px-3 py-1.5 rounded-md border text-xs font-medium transition-colors ${
+                      isActive ? "bg-[#2C106A] text-white border-[#2C106A]" : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-950"
+                    }`}
+                  >
+                    {cat.label}
+                  </Link>
+                );
+              })}
+            </nav>
+
             <div className="flex flex-col gap-4 mb-8">
               <div className="relative max-w-2xl">
                 <div className="flex items-center bg-white rounded-lg border border-zinc-200 focus-within:border-zinc-400 transition-colors">
@@ -234,7 +334,9 @@ export default function Templates() {
                   </div>
                   <Input
                     type="text"
-                    placeholder="Search templates by title, content, or category..."
+                    placeholder={
+                      activeCategory ? `Search ${activeCategory.label} templates...` : "Search templates by title, description, or prompt content..."
+                    }
                     value={searchQuery}
                     onChange={(e) => applyTemplateSearch(e.target.value, "search_input")}
                     className="flex-1 h-11 px-3 bg-transparent border-0 focus-visible:ring-0 focus:outline-hidden text-sm text-zinc-950 placeholder:text-zinc-400"
@@ -274,7 +376,8 @@ export default function Templates() {
                 </div>
 
                 <div className="flex items-center gap-1.5 text-xs text-zinc-500">
-                  <span>Source:</span>
+                  <span>Community &amp; curated library</span>
+                  <span aria-hidden="true">&middot;</span>
                   <a
                     href="https://github.com/f/awesome-chatgpt-prompts"
                     target="_blank"
@@ -308,73 +411,92 @@ export default function Templates() {
                 </div>
               ) : null}
 
-              {!loading && templates.length === 0 && searchQuery ? (
+              {!loading && templates.length === 0 ? (
                 <div className="text-center py-16 rounded-xl border border-zinc-200 bg-[#FAFAFB]">
-                  <p className="text-sm font-medium text-zinc-900 mb-1">No templates found for &ldquo;{searchQuery}&rdquo;</p>
-                  <p className="text-xs text-zinc-500 mb-4">Try a broader keyword or clear the active filter.</p>
-                  <Button variant="outline" size="sm" onClick={() => applyTemplateSearch("", "search_input")} className="border-zinc-200 bg-white">
-                    Reset Search
-                  </Button>
+                  <p className="text-sm font-medium text-zinc-900 mb-1">
+                    {searchQuery
+                      ? `No templates found for "${searchQuery}"`
+                      : activeCategory
+                        ? `No templates available in ${activeCategory.label} yet`
+                        : "No templates available right now"}
+                  </p>
+                  <p className="text-xs text-zinc-500 mb-4">
+                    {searchQuery ? "Try a broader keyword or clear the active filter." : "Explore other categories or browse all templates."}
+                  </p>
+                  {searchQuery ? (
+                    <Button variant="outline" size="sm" onClick={() => applyTemplateSearch("", "search_input")} className="border-zinc-200 bg-white">
+                      Reset Search
+                    </Button>
+                  ) : activeCategory ? (
+                    <Button variant="outline" size="sm" onClick={() => navigate("/templates/")} className="border-zinc-200 bg-white">
+                      View All Templates
+                    </Button>
+                  ) : null}
                 </div>
               ) : null}
 
               {templates.length > 0 && (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                  {templates.map((template) => (
-                    <article
-                      key={template.id}
-                      className="group bg-white border border-zinc-200 hover:border-zinc-300 rounded-xl p-5 flex flex-col h-full transition-colors cursor-pointer"
-                      onClick={() => {
-                        trackTemplateOpened({ templateId: template.id, category: template.category });
-                        navigate(`/template/${template.id}`);
-                      }}
-                    >
-                      <div className="flex items-center justify-between gap-2 mb-3">
-                        {template.category ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F3FF] text-[#4C1D95] border border-[#DDD6FE] text-xs font-medium">
-                            <Tag className="w-3 h-3" />
-                            {template.category}
+                  {templates.map((template) => {
+                    const combinedPreviewText = `${template.system_prompt || ""}\n${template.user_prompt || ""}`;
+                    return (
+                      <article
+                        key={template.id}
+                        className="group bg-white border border-zinc-200 hover:border-zinc-300 rounded-xl p-5 flex flex-col h-full transition-colors cursor-pointer"
+                        onClick={() => {
+                          trackTemplateOpened({ templateId: template.id, category: template.category });
+                          navigate(`/template/${template.id}`);
+                        }}
+                      >
+                        <div className="flex items-center justify-between gap-2 mb-3">
+                          {template.category ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F3FF] text-[#4C1D95] border border-[#DDD6FE] text-xs font-medium">
+                              <Tag className="w-3 h-3" />
+                              {template.category}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-700 text-xs font-medium">Template</span>
+                          )}
+                          <span className="font-mono text-xs text-zinc-500" title="Estimated GPT-4 tokens">
+                            ~{estimateTokenCount(combinedPreviewText)} tokens
                           </span>
-                        ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-700 text-xs font-medium">Template</span>
-                        )}
-                        <span className="font-mono text-xs text-zinc-500" title="Estimated GPT-4 tokens">
-                          ~{estimateTokenCount(template.system_prompt)} tokens
-                        </span>
-                      </div>
+                        </div>
 
-                      <h3 className="text-base font-semibold text-zinc-950 leading-snug mb-3 line-clamp-1 group-hover:text-[#2C106A] transition-colors">
-                        {template.title}
-                      </h3>
+                        <h3 className="text-base font-semibold text-zinc-950 leading-snug mb-1.5 line-clamp-1 group-hover:text-[#2C106A] transition-colors">
+                          {template.title}
+                        </h3>
 
-                      <div className="font-mono text-xs leading-relaxed text-zinc-600 bg-[#FAFAFB] px-3.5 py-3 rounded-lg border border-zinc-200 mb-4 flex-1 min-h-[112px] overflow-hidden">
-                        <div className="whitespace-pre-wrap line-clamp-4">{template.system_prompt}</div>
-                      </div>
+                        {template.description && <p className="text-xs text-zinc-600 leading-relaxed mb-3 line-clamp-2">{template.description}</p>}
 
-                      <div className="mt-auto pt-3 border-t border-zinc-100 flex items-center justify-between gap-3" onClick={(e) => e.stopPropagation()}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            trackTemplateOpened({ templateId: template.id, category: template.category });
-                            navigate(`/template/${template.id}`);
-                          }}
-                          className="text-xs font-medium text-zinc-600 hover:text-zinc-950 transition-colors"
-                        >
-                          View details &rarr;
-                        </button>
-                        <Button
-                          size="sm"
-                          onClick={() => handleUseTemplate(template)}
-                          className="bg-[#2C106A] hover:bg-[#1E0B4B] text-white font-medium h-8 px-3 rounded-md whitespace-nowrap text-xs"
-                        >
-                          <span className="flex items-center gap-1.5">
-                            Use Template
-                            <ArrowRight className="w-3.5 h-3.5" />
-                          </span>
-                        </Button>
-                      </div>
-                    </article>
-                  ))}
+                        <div className="font-mono text-xs leading-relaxed text-zinc-600 bg-[#FAFAFB] px-3.5 py-3 rounded-lg border border-zinc-200 mb-4 flex-1 min-h-[112px] overflow-hidden">
+                          <div className="whitespace-pre-wrap line-clamp-4">{template.system_prompt}</div>
+                        </div>
+
+                        <div className="mt-auto pt-3 border-t border-zinc-100 flex items-center justify-between gap-3" onClick={(e) => e.stopPropagation()}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              trackTemplateOpened({ templateId: template.id, category: template.category });
+                              navigate(`/template/${template.id}`);
+                            }}
+                            className="text-xs font-medium text-zinc-600 hover:text-zinc-950 transition-colors"
+                          >
+                            View details &rarr;
+                          </button>
+                          <Button
+                            size="sm"
+                            onClick={() => handleUseTemplate(template)}
+                            className="bg-[#2C106A] hover:bg-[#1E0B4B] text-white font-medium h-8 px-3 rounded-md whitespace-nowrap text-xs"
+                          >
+                            <span className="flex items-center gap-1.5">
+                              Use Template
+                              <ArrowRight className="w-3.5 h-3.5" />
+                            </span>
+                          </Button>
+                        </div>
+                      </article>
+                    );
+                  })}
                 </div>
               )}
 
