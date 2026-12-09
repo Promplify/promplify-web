@@ -18,6 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { trackPromptCopied, trackPromptCreated, trackPromptOptimized, trackPromptShared, trackPromptUpdated, trackShareLinkCopied } from "@/lib/analytics";
+import { AI_PLATFORMS, composePromptLaunchText, launchPromptInAiPlatform, type AiPlatformId } from "@/lib/aiPlatforms";
 import { getErrorMessage } from "@/lib/errors";
 import { extractPromptVariables, substitutePromptVariables } from "@/lib/promptVariables";
 import { supabase } from "@/lib/supabase";
@@ -46,9 +47,22 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { SiClaude } from "react-icons/si";
+import { SiClaude, SiGooglegemini, SiPerplexity } from "react-icons/si";
 import { toast } from "sonner";
 import { v4 as uuidv4 } from "uuid";
+
+const renderAiPlatformIcon = (platformId: AiPlatformId) => {
+  switch (platformId) {
+    case "chatgpt":
+      return <Bot aria-hidden="true" className="h-4 w-4" />;
+    case "claude":
+      return <SiClaude aria-hidden="true" className="h-4 w-4" />;
+    case "gemini":
+      return <SiGooglegemini aria-hidden="true" className="h-4 w-4" />;
+    case "perplexity":
+      return <SiPerplexity aria-hidden="true" className="h-4 w-4" />;
+  }
+};
 
 type PromptVersion = {
   version: string;
@@ -334,13 +348,6 @@ export function PromptEditor({ promptId, resetKey = 0, onSave, onDelete, onDirty
 
   const filledUserPrompt = useMemo(() => substitutePromptVariables(prompt.user_prompt || "", variableValues), [prompt.user_prompt, variableValues]);
 
-  const buildCombinedPrompt = useCallback((systemText: string, userText: string) => {
-    if (systemText && userText) {
-      return `${systemText}\n\n${userText}`;
-    }
-    return systemText || userText || "";
-  }, []);
-
   const handleCopyText = async (id: string, text: string, successMessage: string) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -360,7 +367,7 @@ export function PromptEditor({ promptId, resetKey = 0, onSave, onDelete, onDirty
   };
 
   const handleCopyFilledPrompt = () => {
-    const combined = buildCombinedPrompt(filledSystemPrompt, filledUserPrompt);
+    const combined = composePromptLaunchText(prompt.system_prompt, prompt.user_prompt, variableValues);
     void navigator.clipboard.writeText(combined);
     trackPromptCopied("dashboard");
     toast.success("Filled prompt copied to clipboard");
@@ -527,31 +534,20 @@ export function PromptEditor({ promptId, resetKey = 0, onSave, onDelete, onDirty
     toast.success(`Restored content from v${version.version}. Click Save to persist.`);
   };
 
-  const handleOpenInAI = async (platform: "chatgpt" | "claude") => {
-    const content = buildCombinedPrompt(filledSystemPrompt, filledUserPrompt);
+  const handleOpenInAI = async (platformId: AiPlatformId) => {
+    const content = composePromptLaunchText(prompt.system_prompt, prompt.user_prompt, variableValues);
     if (!content.trim()) {
       toast.error("Enter a prompt first");
       return;
     }
 
-    const targetUrl =
-      platform === "chatgpt" ? `https://chatgpt.com/?q=${encodeURIComponent(content)}` : `https://claude.ai/new?q=${encodeURIComponent(content)}`;
-
-    const fallbackUrl = platform === "chatgpt" ? "https://chatgpt.com/" : "https://claude.ai/new";
-    const label = platform === "chatgpt" ? "ChatGPT" : "Claude";
-
-    if (targetUrl.length <= 2000) {
-      window.open(targetUrl, "_blank", "noopener,noreferrer");
-      return;
-    }
-
-    try {
-      await navigator.clipboard.writeText(content);
-      toast.info(`Prompt copied to clipboard — press Cmd/Ctrl+V in ${label} to paste.`);
-    } catch {
-      toast.error("Prompt is too long for URL launch. Copy it manually before pasting.");
-    }
-    window.open(fallbackUrl, "_blank", "noopener,noreferrer");
+    await launchPromptInAiPlatform(platformId, content, (type, message) => {
+      if (type === "info") {
+        toast.info(message);
+      } else {
+        toast.error(message);
+      }
+    });
   };
 
   const handleOptimizeSystemPrompt = async () => {
@@ -725,14 +721,12 @@ export function PromptEditor({ promptId, resetKey = 0, onSave, onDelete, onDirty
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="bg-white border-zinc-200">
-              <DropdownMenuItem onClick={() => void handleOpenInAI("chatgpt")} className="gap-2 cursor-pointer">
-                <Bot aria-hidden="true" className="h-4 w-4" />
-                ChatGPT
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => void handleOpenInAI("claude")} className="gap-2 cursor-pointer">
-                <SiClaude aria-hidden="true" className="h-4 w-4" />
-                Claude
-              </DropdownMenuItem>
+              {AI_PLATFORMS.map((platform) => (
+                <DropdownMenuItem key={platform.id} onClick={() => void handleOpenInAI(platform.id)} className="gap-2 cursor-pointer">
+                  {renderAiPlatformIcon(platform.id)}
+                  {platform.name}
+                </DropdownMenuItem>
+              ))}
             </DropdownMenuContent>
           </DropdownMenu>
 

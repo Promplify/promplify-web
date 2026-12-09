@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { cp, mkdtemp, readFile, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const generator = await readFile(new URL("../scripts/generate-static-route-html.mjs", import.meta.url), "utf8");
 const redirects = await readFile(new URL("../public/_redirects", import.meta.url), "utf8");
@@ -61,4 +67,42 @@ test("generates a route-specific static heading for every public shell", () => {
   assert.ok(generator.includes("/<noscript>[\\s\\S]*?<\\/noscript>/"));
   assert.ok(generator.includes("<h1>${escapeAttribute(route.heading)}</h1>"));
   assert.ok(generator.includes('data-seo-prerendered="true"'));
+});
+
+test("generates canonical /templates/:category/ static shells and 301 redirects for all 8 categories", async () => {
+  const categories = [
+    { slug: "coding", label: "Coding" },
+    { slug: "writing", label: "Writing" },
+    { slug: "marketing", label: "Marketing" },
+    { slug: "research", label: "Research" },
+    { slug: "data-sql", label: "Data & SQL" },
+    { slug: "product", label: "Product" },
+    { slug: "support", label: "Support" },
+    { slug: "workflows", label: "Workflows" },
+  ];
+
+  for (const cat of categories) {
+    assert.match(redirects, new RegExp(`^/templates/${cat.slug} /templates/${cat.slug}/ 301$`, "m"));
+  }
+
+  const tempDir = await mkdtemp(path.join(os.tmpdir(), "promplify-category-shells-"));
+  try {
+    const tempDist = path.join(tempDir, "dist");
+    await cp(path.join(repoRoot, "index.html"), path.join(tempDist, "index.html"), { recursive: true });
+    const run = spawnSync(process.execPath, [path.join(repoRoot, "scripts/generate-static-route-html.mjs")], {
+      cwd: tempDir,
+      encoding: "utf8",
+    });
+    assert.equal(run.status, 0, run.stderr || "Static route generator failed");
+
+    for (const cat of categories) {
+      const html = await readFile(path.join(tempDist, "templates", cat.slug, "index.html"), "utf8");
+      assert.ok(html.includes(`<link rel="canonical" href="https://promplify.com/templates/${cat.slug}/" />`), `${cat.slug} canonical`);
+      assert.ok(html.includes(`<h1>${cat.label.replaceAll("&", "&amp;")} Prompt Templates</h1>`), `${cat.slug} h1`);
+      assert.match(html, /"@type": "CollectionPage"/);
+      assert.match(html, /"@type": "BreadcrumbList"/);
+    }
+  } finally {
+    await rm(tempDir, { recursive: true, force: true });
+  }
 });

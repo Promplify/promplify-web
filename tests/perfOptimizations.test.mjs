@@ -79,6 +79,16 @@ test("fetches public prompt templates cleanly for both publishable and legacy ke
   const searchUrl = buildPublicTemplatesUrl("https://example.supabase.co/", "Claude");
   assert.match(searchUrl, /^https:\/\/example\.supabase\.co\/rest\/v1\/prompt_template\?/);
   assert.match(searchUrl, /or=%28title\.ilike\.%25Claude%25/);
+  const searchParams = new URL(searchUrl).searchParams;
+  assert.equal(searchParams.get("is_listed"), "eq.true");
+  assert.equal(searchParams.get("category"), null);
+  assert.equal(searchParams.get("order"), "is_featured.desc,views.desc,id.desc");
+
+  const categoryUrl = buildPublicTemplatesUrl("https://example.supabase.co/", "SQL", "Data & SQL");
+  const categoryParams = new URL(categoryUrl).searchParams;
+  assert.equal(categoryParams.get("is_listed"), "eq.true");
+  assert.equal(categoryParams.get("category"), "eq.Data & SQL");
+  assert.equal(categoryParams.get("order"), "is_featured.desc,views.desc,id.desc");
 
   let capturedUrl = "";
   let capturedHeaders = {};
@@ -103,8 +113,24 @@ test("fetches public prompt templates cleanly for both publishable and legacy ke
   });
   assert.equal(rows.length, 1);
   assert.equal(rows[0].title, "Code Reviewer");
-  assert.match(capturedUrl, /order=created_at\.desc/);
+  const capturedParams = new URL(capturedUrl).searchParams;
+  assert.equal(capturedParams.get("is_listed"), "eq.true");
+  assert.equal(capturedParams.get("order"), "is_featured.desc,views.desc,id.desc");
+  assert.equal(capturedParams.get("category"), null);
   assert.equal(capturedHeaders.apikey, "sb_publishable_demo");
+
+  await fetchPublicPromptTemplates(
+    0,
+    14,
+    "",
+    mockFetch,
+    {
+      url: "https://example.supabase.co",
+      key: "sb_publishable_demo",
+    },
+    "Coding"
+  );
+  assert.equal(new URL(capturedUrl).searchParams.get("category"), "eq.Coding");
 });
 
 test("defers third-party analytics and Sentry off the initial render path", () => {

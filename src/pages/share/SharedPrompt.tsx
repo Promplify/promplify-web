@@ -7,25 +7,43 @@ import { SocialShare } from "@/components/share/SocialShare";
 import { Badge } from "@/components/ui/badge";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AI_PLATFORMS, composePromptLaunchText, launchPromptInAiPlatform, type AiPlatformId } from "@/lib/aiPlatforms";
 import { getErrorMessage } from "@/lib/errors";
+import { extractPromptVariables, substitutePromptVariables } from "@/lib/promptVariables";
 import { supabase } from "@/lib/supabase";
 import { getSharedPrompt, type SharedPromptContent } from "@/services/shareService";
 import { updateMeta } from "@/utils/meta";
-import { Check, ChevronRight, Copy, Eye } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Bot, Braces, Check, ChevronRight, Copy, ExternalLink, Eye } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { SiClaude, SiGooglegemini, SiPerplexity } from "react-icons/si";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
+
+const renderPlatformIcon = (platformId: AiPlatformId) => {
+  switch (platformId) {
+    case "chatgpt":
+      return <Bot className="w-3.5 h-3.5" aria-hidden="true" />;
+    case "claude":
+      return <SiClaude className="w-3.5 h-3.5" aria-hidden="true" />;
+    case "gemini":
+      return <SiGooglegemini className="w-3.5 h-3.5" aria-hidden="true" />;
+    case "perplexity":
+      return <SiPerplexity className="w-3.5 h-3.5" aria-hidden="true" />;
+  }
+};
 
 export default function SharedPromptPage() {
   const { token } = useParams();
   const navigate = useNavigate();
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const [copiedKey, setCopiedKey] = useState<"system" | "user" | null>(null);
+  const [copiedKey, setCopiedKey] = useState<"system" | "user" | "filled" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [promptData, setPromptData] = useState<SharedPromptContent | null>(null);
   const [viewCount, setViewCount] = useState(0);
+  const [variableValues, setVariableValues] = useState<Record<string, string>>({});
 
   useEffect(() => {
     const fetchData = async () => {
@@ -55,6 +73,7 @@ export default function SharedPromptPage() {
     };
 
     if (token) {
+      setVariableValues({});
       fetchData();
     }
   }, [token]);
@@ -111,7 +130,23 @@ export default function SharedPromptPage() {
     }
   };
 
-  const handleCopyPrompt = async (text: string, which: "system" | "user") => {
+  const detectedVariables = useMemo(() => (promptData ? extractPromptVariables(promptData.system_prompt, promptData.user_prompt) : []), [promptData]);
+
+  const filledSystemPrompt = useMemo(
+    () => substitutePromptVariables(promptData?.system_prompt || "", variableValues),
+    [promptData?.system_prompt, variableValues]
+  );
+
+  const filledUserPrompt = useMemo(() => substitutePromptVariables(promptData?.user_prompt || "", variableValues), [promptData?.user_prompt, variableValues]);
+
+  const launchText = useMemo(
+    () => composePromptLaunchText(promptData?.system_prompt, promptData?.user_prompt, variableValues),
+    [promptData?.system_prompt, promptData?.user_prompt, variableValues]
+  );
+
+  const hasFilledValues = Object.values(variableValues).some((value) => Boolean(value));
+
+  const handleCopyPrompt = async (text: string, which: "system" | "user" | "filled") => {
     try {
       await navigator.clipboard.writeText(text);
       setCopiedKey(which);
@@ -120,6 +155,16 @@ export default function SharedPromptPage() {
     } catch {
       toast.error("Failed to copy to clipboard");
     }
+  };
+
+  const handleLaunchAi = async (platformId: AiPlatformId) => {
+    await launchPromptInAiPlatform(platformId, launchText, (type, message) => {
+      if (type === "info") {
+        toast.info(message);
+      } else {
+        toast.error(message);
+      }
+    });
   };
 
   if (isLoading) {
@@ -265,6 +310,86 @@ export default function SharedPromptPage() {
           </div>
 
           <div className="px-5 sm:px-8 py-6 space-y-6">
+            {/* 4-Platform AI Launch Bar */}
+            <div className="rounded-lg border border-zinc-200 bg-[#FAFAFB] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div className="text-xs font-semibold text-zinc-900">Try this prompt in AI</div>
+                <p className="text-xs text-zinc-500">Opens with your filled variables ready to run (Gemini copies full text to clipboard).</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {AI_PLATFORMS.map((platform) => (
+                  <Button
+                    key={platform.id}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void handleLaunchAi(platform.id)}
+                    className="h-8 px-3 text-xs border-zinc-200 bg-white text-zinc-800 hover:bg-zinc-50 hover:text-zinc-950 gap-1.5"
+                  >
+                    {renderPlatformIcon(platform.id)}
+                    <span>{platform.name}</span>
+                    <ExternalLink className="w-3 h-3 text-zinc-400" aria-hidden="true" />
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            {/* Interactive {{variable}} Fill Bar */}
+            {detectedVariables.length > 0 && (
+              <section className="rounded-lg border border-zinc-200 bg-white p-4 space-y-3" aria-label="Prompt variables">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Braces className="w-4 h-4 text-[#4C1D95]" />
+                    <h2 className="text-sm font-semibold text-zinc-950">Fill Variables ({detectedVariables.length})</h2>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {hasFilledValues && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setVariableValues({})}
+                        className="h-7 px-2 text-xs text-zinc-600 hover:text-zinc-950"
+                      >
+                        Clear
+                      </Button>
+                    )}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void handleCopyPrompt(launchText, "filled")}
+                      className="h-7 px-2.5 text-xs border-[#DDD6FE] bg-[#F5F3FF] text-[#4C1D95] hover:bg-[#EDE9FE]"
+                    >
+                      {copiedKey === "filled" ? <Check className="w-3.5 h-3.5 mr-1 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 mr-1" />}
+                      {copiedKey === "filled" ? "Copied" : "Copy Filled"}
+                    </Button>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {detectedVariables.map((varName) => (
+                    <div key={varName} className="space-y-1">
+                      <Label htmlFor={`share-var-${varName}`} className="text-xs font-mono text-[#4C1D95]">
+                        {`{{${varName}}}`}
+                      </Label>
+                      <Input
+                        id={`share-var-${varName}`}
+                        value={variableValues[varName] || ""}
+                        onChange={(e) =>
+                          setVariableValues((prev) => ({
+                            ...prev,
+                            [varName]: e.target.value,
+                          }))
+                        }
+                        placeholder={`Value for ${varName}`}
+                        className="h-8 text-xs border-zinc-200 bg-white focus-visible:ring-[#2C106A]"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
             {promptData.system_prompt && (
               <div>
                 <div className="flex items-center justify-between mb-2.5">
@@ -273,14 +398,14 @@ export default function SharedPromptPage() {
                     variant="outline"
                     size="sm"
                     className="border-zinc-200 bg-white text-zinc-700 hover:text-zinc-950 hover:bg-zinc-50 h-8"
-                    onClick={() => handleCopyPrompt(promptData.system_prompt, "system")}
+                    onClick={() => handleCopyPrompt(filledSystemPrompt, "system")}
                   >
                     {copiedKey === "system" ? <Check className="w-3.5 h-3.5 mr-1.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 mr-1.5" />}
                     {copiedKey === "system" ? "Copied" : "Copy"}
                   </Button>
                 </div>
                 <div className="p-4 sm:p-5 bg-[#FAFAFB] rounded-lg border border-zinc-200">
-                  <pre className="text-xs sm:text-sm leading-relaxed whitespace-pre-wrap font-mono text-zinc-800">{promptData.system_prompt}</pre>
+                  <pre className="text-xs sm:text-sm leading-relaxed whitespace-pre-wrap font-mono text-zinc-800">{filledSystemPrompt}</pre>
                 </div>
               </div>
             )}
@@ -293,14 +418,14 @@ export default function SharedPromptPage() {
                     variant="outline"
                     size="sm"
                     className="border-zinc-200 bg-white text-zinc-700 hover:text-zinc-950 hover:bg-zinc-50 h-8"
-                    onClick={() => handleCopyPrompt(promptData.user_prompt, "user")}
+                    onClick={() => handleCopyPrompt(filledUserPrompt, "user")}
                   >
                     {copiedKey === "user" ? <Check className="w-3.5 h-3.5 mr-1.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 mr-1.5" />}
                     {copiedKey === "user" ? "Copied" : "Copy"}
                   </Button>
                 </div>
                 <div className="p-4 sm:p-5 bg-[#FAFAFB] rounded-lg border border-zinc-200">
-                  <pre className="text-xs sm:text-sm leading-relaxed whitespace-pre-wrap font-mono text-zinc-800">{promptData.user_prompt}</pre>
+                  <pre className="text-xs sm:text-sm leading-relaxed whitespace-pre-wrap font-mono text-zinc-800">{filledUserPrompt}</pre>
                 </div>
               </div>
             )}
