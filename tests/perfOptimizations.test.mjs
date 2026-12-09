@@ -124,28 +124,31 @@ test("keeps sitemap concise and includes CollectionPage structured data and rout
 
 test("prevents CLS across detail pages, discover, infinite scroll, and hero overlays", () => {
   // Detail and share pages pin the footer below the viewport fold and separate loading/loaded keys
-  assert.match(templateDetailPage, /min-h-screen bg-black flex flex-col/);
+  assert.match(templateDetailPage, /min-h-screen bg-white text-zinc-950 flex flex-col/);
   assert.match(templateDetailPage, /flex-1 min-h-screen w-full max-w-7xl/);
   assert.match(templateDetailPage, /key="template-loading"/);
   assert.match(templateDetailPage, /key="template-loaded"/);
-  assert.match(sharedPromptPage, /min-h-screen bg-black flex flex-col/);
+  assert.match(sharedPromptPage, /min-h-screen bg-white text-zinc-950 flex flex-col/);
   assert.match(sharedPromptPage, /flex-1 min-h-screen w-full max-w-7xl/);
   assert.match(sharedPromptPage, /key="share-loading"/);
   assert.match(sharedPromptPage, /key="share-loaded"/);
-  assert.match(discoverPromptPage, /min-h-screen bg-gray-50 flex flex-col/);
+  assert.match(discoverPromptPage, /min-h-screen bg-\[#FAFAFB\] text-zinc-950 flex flex-col/);
   assert.match(discoverPromptPage, /flex-1 min-h-screen w-full max-w-7xl/);
   assert.match(discoverPromptPage, /key="discover-prompt-loading"/);
   assert.match(discoverPromptPage, /key="discover-prompt-loaded"/);
 
   // Discover does not render a collapsible featured skeleton above Shared Prompt Library
   assert.doesNotMatch(discoverPage, /isLoading \|\| featuredPrompts\.length > 0/);
-  assert.match(discoverPage, /min-h-screen bg-gray-50 flex flex-col/);
+  assert.match(discoverPage, /min-h-screen bg-\[#FAFAFB\] text-zinc-950 flex flex-col/);
 
   // Templates uses user-initiated pagination with synchronous skeletons to avoid footer CLS
   assert.doesNotMatch(templatesPage, /useInView/);
   assert.match(templatesPage, /Load More Templates/);
   assert.match(templatesPage, /key="templates-load-more-skeleton"/);
 
-  // Hero spinner and decorative overlays never intercept pointer clicks
-  assert.match(heroTsx, /!productHuntLoaded && !productHuntError[\s\S]*?pointer-events-none/);
+  // Hero uses a static light workspace preview with reserved grid height and no blocking third-party embed
+  assert.match(heroTsx, /from-\[#FAFAFB\] to-white/);
+  assert.match(heroTsx, /rounded-xl border border-\[#E4E4E7\] bg-white/);
+  assert.match(heroTsx, /lg:min-h-\[310px\]/);
+  assert.doesNotMatch(heroTsx, /productHunt|producthunt|<iframe/i);
 });

@@ -21,17 +21,25 @@ test("build dependency locks exclude vulnerable transitive versions", async () =
   }
 });
 
-test("Tailwind preserves typography, animation and dynamic theme utilities", async () => {
+test("Tailwind preserves typography, animation and light theme utilities", async () => {
   const file = new URL("../src/index.css", import.meta.url);
   const source = await readFile(file, "utf8");
-  const result = await postcss([tailwindcss()]).process(`${source}\n@source inline("prose animate-in bg-background text-foreground dark:bg-background");`, {
-    from: file.pathname,
-  });
+  const result = await postcss([tailwindcss()]).process(
+    `${source}\n@source inline("prose animate-in bg-background text-foreground bg-brand text-brand-ink bg-canvas");`,
+    {
+      from: file.pathname,
+    }
+  );
   assert.match(result.css, /\.prose\s*\{/);
   assert.match(result.css, /\.animate-in\s*\{/);
   assert.match(result.css, /background-color:\s*hsl\(var\(--background\)\)/);
   assert.match(result.css, /color:\s*hsl\(var\(--foreground\)\)/);
-  assert.match(result.css, /:is\(\.dark \*\)/);
+  assert.match(result.css, /--color-brand:\s*#2c106a/i);
+  assert.match(result.css, /\.bg-brand\s*\{[\s\S]*?background-color:\s*#2c106a/i);
+  assert.match(result.css, /\.bg-canvas\s*\{[\s\S]*?background-color:\s*#ffffff/i);
+  assert.match(result.css, /\.text-brand-ink\s*\{[\s\S]*?color:\s*#4c1d95/i);
+  assert.match(result.css, /color-scheme:\s*light/);
+  assert.doesNotMatch(source, /:is\(\.dark|\.dark\s*\{/);
 });
 
 test("Tailwind 4 class merging keeps the latest shadow and gradient", () => {

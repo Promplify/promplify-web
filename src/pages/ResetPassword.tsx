@@ -4,9 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { supabase } from "@/lib/supabase";
 import { getErrorMessage } from "@/lib/errors";
+import { supabase } from "@/lib/supabase";
 import { updateMeta } from "@/utils/meta";
+import { ArrowLeft, GitBranch, Layers, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -23,7 +24,7 @@ export default function ResetPassword() {
   const hasResetToken = searchParams.has("token");
 
   useEffect(() => {
-    updateMeta("Reset Password", "Reset your password to secure your Promplify account.", "password reset, account security, Promplify");
+    updateMeta("Reset Password | Promplify", "Reset your password to secure your Promplify account.", "password reset, account security, Promplify");
   }, []);
 
   const handleSendResetLink = async (e: React.FormEvent) => {
@@ -85,15 +86,17 @@ export default function ResetPassword() {
   const renderForm = () => {
     if (!hasResetToken) {
       return (
-        <Card className="p-8">
-          <CardHeader className="space-y-2 pb-6">
-            <CardTitle className="text-2xl text-center font-semibold">Reset Password</CardTitle>
-            <CardDescription className="text-center text-base">Enter your email and we'll send you a password reset link.</CardDescription>
+        <Card className="p-6 sm:p-8 border border-zinc-200 bg-white shadow-xs rounded-xl">
+          <CardHeader className="space-y-1.5 pb-6 px-0 pt-0">
+            <CardTitle className="text-2xl text-center font-semibold tracking-tight text-zinc-950">Reset Password</CardTitle>
+            <CardDescription className="text-center text-sm text-zinc-600">Enter your email and we&apos;ll send you a password reset link.</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="px-0 pb-0">
             <form onSubmit={handleSendResetLink} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="email">Email address</Label>
+                <Label htmlFor="email" className="text-sm text-zinc-800">
+                  Email address
+                </Label>
                 <Input
                   id="email"
                   name="email"
@@ -103,11 +106,11 @@ export default function ResetPassword() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Enter your email address"
-                  className="h-10"
+                  className="h-10 border-zinc-200"
                 />
               </div>
 
-              <Button type="submit" disabled={isLoading} className="w-full bg-primary hover:bg-[#1F0B4C] h-10">
+              <Button type="submit" disabled={isLoading} className="w-full bg-[#2C106A] hover:bg-[#1E0B4B] text-white h-10">
                 {isLoading ? "Sending..." : "Send Reset Link"}
               </Button>
             </form>
@@ -117,15 +120,17 @@ export default function ResetPassword() {
     }
 
     return (
-      <Card className="p-8">
-        <CardHeader className="space-y-2 pb-6">
-          <CardTitle className="text-2xl text-center font-semibold">Set New Password</CardTitle>
-          <CardDescription className="text-center text-base">Enter a new password for your account.</CardDescription>
+      <Card className="p-6 sm:p-8 border border-zinc-200 bg-white shadow-xs rounded-xl">
+        <CardHeader className="space-y-1.5 pb-6 px-0 pt-0">
+          <CardTitle className="text-2xl text-center font-semibold tracking-tight text-zinc-950">Set New Password</CardTitle>
+          <CardDescription className="text-center text-sm text-zinc-600">Enter a new password for your account.</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="px-0 pb-0">
           <form onSubmit={handleResetPassword} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="password">New Password</Label>
+              <Label htmlFor="password" className="text-sm text-zinc-800">
+                New Password
+              </Label>
               <Input
                 id="password"
                 name="password"
@@ -134,11 +139,13 @@ export default function ResetPassword() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter your new password"
-                className="h-10"
+                className="h-10 border-zinc-200"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="confirm-password">Confirm New Password</Label>
+              <Label htmlFor="confirm-password" className="text-sm text-zinc-800">
+                Confirm New Password
+              </Label>
               <Input
                 id="confirm-password"
                 name="confirm-password"
@@ -147,11 +154,11 @@ export default function ResetPassword() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Confirm your new password"
-                className="h-10"
+                className="h-10 border-zinc-200"
               />
             </div>
 
-            <Button type="submit" disabled={isLoading} className="w-full bg-primary hover:bg-[#1F0B4C] h-10">
+            <Button type="submit" disabled={isLoading} className="w-full bg-[#2C106A] hover:bg-[#1E0B4B] text-white h-10">
               {isLoading ? "Resetting..." : "Reset Password"}
             </Button>
           </form>
@@ -161,76 +168,82 @@ export default function ResetPassword() {
   };
 
   return (
-    <div className="container relative h-screen flex-col items-center justify-center md:grid lg:max-w-none lg:grid-cols-[2fr_3fr] lg:px-0">
+    <div className="min-h-screen flex flex-col bg-white text-zinc-950">
       <SEO
         canonicalPath="/reset-password"
-        title="Reset Password - Promplify"
+        title="Reset Password | Promplify"
         description="Reset your Promplify account password securely."
         keywords="reset password, forgot password, account recovery"
         robots="noindex, nofollow"
       />
-      <div className="relative hidden h-full flex-col bg-muted p-8 text-white lg:flex dark:border-r">
-        <div className="absolute inset-0 bg-black" />
-        <div className="absolute inset-0 bg-[url('/grid.svg')] bg-center mask-[linear-gradient(180deg,white,rgba(255,255,255,0))]" />
-        <div className="relative z-20 flex items-center text-lg font-medium">
-          <Link to="/">
-            <Logo />
-          </Link>
-        </div>
-        <div className="relative z-20 mt-6">
-          <div className="space-y-4">
-            <h1 className="text-4xl font-bold">Promplify</h1>
-            <p className="text-lg text-white/80">Create, organize, version, and reuse AI prompts in one workspace.</p>
-          </div>
-          <div className="mt-12 space-y-6">
-            <div className="flex items-center space-x-4">
-              <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center">
-                <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                </svg>
-              </div>
-              <div>
-                <h3 className="text-xl font-semibold">One Prompt Workspace</h3>
-                <p className="text-white/70">Keep prompts, versions, and tags organized.</p>
-              </div>
-            </div>
-            <div className="flex items-center space-x-4">
-              <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center">
-                <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-                  />
-                </svg>
-              </div>
-              <div>
-                <h3 className="text-xl font-semibold">Version Control</h3>
-                <p className="text-white/70">Track and improve your prompts over time</p>
-              </div>
-            </div>
-            <div className="flex items-center space-x-4">
-              <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center">
-                <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
-                  />
-                </svg>
-              </div>
-              <div>
-                <h3 className="text-xl font-semibold">Reusable Prompts</h3>
-                <p className="text-white/70">Save useful prompts and adapt them for future tasks.</p>
-              </div>
-            </div>
+
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-zinc-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-7">
+          <div className="flex items-center justify-between h-16">
+            <Link to="/" className="flex items-center space-x-2 hover:opacity-80 transition-opacity">
+              <Logo />
+            </Link>
+            <Link to="/auth" className="text-zinc-600 hover:text-zinc-950 transition-colors inline-flex items-center gap-2 text-sm font-medium">
+              <ArrowLeft className="w-4 h-4" />
+              <span>Back to sign in</span>
+            </Link>
           </div>
         </div>
-      </div>
-      <div className="lg:p-8">
-        <div className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[600px]">{renderForm()}</div>
+      </header>
+
+      <div className="flex-1 grid lg:grid-cols-[2fr_3fr]">
+        <aside className="hidden lg:flex flex-col justify-between bg-[#FAFAFB] border-r border-zinc-200 p-10 xl:p-14 text-zinc-950">
+          <div className="space-y-8 max-w-md">
+            <div>
+              <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-[#F5F3FF] text-[#4C1D95] border border-[#DDD6FE] text-xs font-medium mb-4">
+                Account Recovery
+              </span>
+              <h1 className="text-3xl font-semibold tracking-tight text-zinc-950 mb-3">Promplify</h1>
+              <p className="text-base text-zinc-600 leading-relaxed">Create, organize, version, and reuse AI prompts in one workspace.</p>
+            </div>
+
+            <div className="space-y-5">
+              <div className="flex items-start gap-3.5">
+                <div className="w-9 h-9 rounded-lg bg-[#F5F3FF] border border-[#DDD6FE] flex items-center justify-center shrink-0">
+                  <Layers className="w-4 h-4 text-[#4C1D95]" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-semibold text-zinc-950">One Prompt Workspace</h2>
+                  <p className="text-xs text-zinc-600 mt-0.5 leading-relaxed">Keep prompts, versions, and tags organized.</p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3.5">
+                <div className="w-9 h-9 rounded-lg bg-[#F5F3FF] border border-[#DDD6FE] flex items-center justify-center shrink-0">
+                  <GitBranch className="w-4 h-4 text-[#4C1D95]" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-semibold text-zinc-950">Version Control</h2>
+                  <p className="text-xs text-zinc-600 mt-0.5 leading-relaxed">Track and improve your prompts over time.</p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3.5">
+                <div className="w-9 h-9 rounded-lg bg-[#F5F3FF] border border-[#DDD6FE] flex items-center justify-center shrink-0">
+                  <Sparkles className="w-4 h-4 text-[#4C1D95]" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-semibold text-zinc-950">Reusable Prompts</h2>
+                  <p className="text-xs text-zinc-600 mt-0.5 leading-relaxed">Save useful prompts and adapt them for future tasks.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-8 border-t border-zinc-200 max-w-md">
+            <p className="text-xs font-medium text-zinc-800">Open-source prompt management maintained by GuGuData, LLC.</p>
+            <p className="text-xs text-zinc-500 mt-1">Licensed under the MIT License.</p>
+          </div>
+        </aside>
+
+        <div className="flex items-center justify-center p-4 sm:p-8 bg-white">
+          <div className="w-full max-w-[460px]">{renderForm()}</div>
+        </div>
       </div>
     </div>
   );

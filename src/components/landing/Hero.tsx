@@ -1,152 +1,152 @@
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import { ArrowRight, Github } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 
+const workspacePrompts = [
+  { title: "PR Architecture Reviewer", meta: "v1.4.0 · 184 tokens", active: true },
+  { title: "SQL Query Optimizer", meta: "v1.2.0 · 142 tokens", active: false },
+  { title: "Release Notes Editor", meta: "v2.0.1 · 118 tokens", active: false },
+  { title: "Customer Bug Triage", meta: "v1.0.0 · 96 tokens", active: false },
+];
+
+const detectedVariables = [
+  { name: "{{language}}", value: "TypeScript" },
+  { name: "{{service_name}}", value: "billing-worker" },
+  { name: "{{output_format}}", value: "Markdown checklist" },
+];
+
+const launchTargets = ["ChatGPT", "Claude", "Gemini", "Perplexity"];
+
 export const Hero = () => {
-  const [productHuntLoaded, setProductHuntLoaded] = useState(false);
-  const [productHuntError, setProductHuntError] = useState(false);
-
-  useEffect(() => {
-    const timeoutId = setTimeout(() => {
-      if (!productHuntLoaded) {
-        setProductHuntError(true);
-      }
-    }, 5000);
-    return () => clearTimeout(timeoutId);
-  }, [productHuntLoaded]);
-
   return (
-    <div className="relative min-h-[50vh] flex flex-col items-center justify-center text-center px-4 overflow-hidden pt-6">
-      {/* Background Effects */}
-      <div className="absolute inset-0 bg-linear-to-b from-[#2C106A]/5 to-transparent pointer-events-none" />
-      <div className="absolute inset-0 bg-[url('/grid.svg')] bg-center mask-[linear-gradient(180deg,white,rgba(255,255,255,0))] pointer-events-none" />
+    <section className="border-b border-[#E4E4E7] bg-linear-to-b from-[#FAFAFB] to-white py-12 sm:py-16">
+      <div className="mx-auto max-w-7xl px-4 sm:px-7">
+        <div>
+          <div className="mb-4 inline-flex items-center gap-2 rounded-md border border-[#DDD6FE] bg-[#F5F3FF] px-2.5 py-1 text-[13px] font-medium text-[#4C1D95]">
+            MIT Open Source &middot; Prompt Library &amp; Versioned API
+          </div>
 
-      {/* Floating Elements */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-20 left-10 w-72 h-72 bg-purple-200 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-blob will-change-transform" />
-        <div className="absolute top-40 right-10 w-72 h-72 bg-yellow-200 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-blob animation-delay-2000 will-change-transform" />
-        <div className="absolute -bottom-8 left-20 w-72 h-72 bg-pink-200 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-blob animation-delay-4000 will-change-transform" />
-        <div className="absolute top-1/2 left-1/2 w-64 h-64 bg-blue-200 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-pulse will-change-transform" />
-      </div>
+          <h1 className="mb-4 text-[clamp(28px,3.1vw,44px)] leading-[1.12] font-semibold tracking-[-0.03em] text-[#09090B] min-[1200px]:whitespace-nowrap xl:whitespace-nowrap">
+            Version, reuse, and ship AI prompts from one workspace.
+          </h1>
 
-      <div className="relative animate-fade-up z-10 max-w-4xl mx-auto will-change-transform">
-        <div className="mb-4 animate-bounce-slow flex flex-col items-center gap-3">
-          <span className="inline-block px-4 py-1.5 text-sm font-semibold rounded-full bg-linear-to-r from-[#2C106A]/10 to-purple-500/10 border border-primary/20">
-            <span className="bg-clip-text text-transparent bg-linear-to-r from-[#2C106A] via-purple-600 via-pink-500 via-rose-400 to-indigo-500 animate-gradient-x bg-size-[200%_auto]">
-              Open-source prompt management
-            </span>
-          </span>
-        </div>
-        <h1 className="text-4xl md:text-6xl font-bold mb-3 leading-tight">
-          <span
-            className="block bg-clip-text text-transparent bg-linear-to-r from-[#2C106A] to-purple-600 md:text-7xl animate-gradient-x"
-            style={{ lineHeight: "1.1" }}
-          >
-            Promplify
-          </span>
-          <span className="block bg-clip-text text-transparent bg-linear-to-r from-[#2C106A] to-purple-600">Manage Better Prompts</span>
-        </h1>
+          <p className="mb-6 max-w-[780px] text-[15px] leading-[1.6] text-[#52525B] sm:text-[17px]">
+            Keep system prompts, variables, and revision history organized instead of buried in chat threads. Launch directly into ChatGPT, Claude, Gemini, or
+            Perplexity, or fetch pinned versions via REST API.
+          </p>
 
-        <p className="text-xl md:text-2xl font-semibold text-gray-700 mb-3 max-w-2xl mx-auto">An Open-source Prompt Workspace</p>
-        <p className="text-lg md:text-xl text-gray-600 max-w-2xl mx-auto mb-8">
-          Create, organize, version, and reuse prompts in one place. Track tokens, share prompts, and connect them to your applications through the API.
-        </p>
-
-        <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-6">
-          <Button
-            asChild
-            size="lg"
-            className="group bg-linear-to-r from-[#2C106A] to-purple-600 hover:from-[#2C106A]/90 hover:to-purple-600/90 text-white px-8 py-3 shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 hover:scale-105 relative overflow-hidden"
-          >
-            <Link to="/dashboard" className="relative z-10">
-              <div className="absolute inset-0 bg-linear-to-r from-white/0 via-white/20 to-white/0 -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-1000"></div>
-              Open Dashboard <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform duration-300" />
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              to="/dashboard"
+              className="inline-flex h-[42px] items-center justify-center gap-2 rounded-lg bg-[#2C106A] px-[18px] text-sm font-medium whitespace-nowrap text-white transition-colors hover:bg-[#1E0B4B]"
+            >
+              Open Workspace
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
-          </Button>
-          <Button
-            asChild
-            size="lg"
-            variant="outline"
-            className="border-2 border-gray-300 text-gray-700 hover:border-gray-400 hover:bg-gray-50 shadow-md hover:shadow-lg transition-all duration-300 group relative px-6 py-3 overflow-hidden hover:scale-105"
-          >
-            <a href="https://github.com/Promplify/promplify-web" target="_blank" rel="noopener noreferrer" className="inline-flex items-center relative z-10">
-              <div className="absolute inset-0 bg-linear-to-r from-gray-50/0 via-gray-100/50 to-gray-50/0 -skew-x-12 -translate-x-full group-hover:translate-x-full transition-transform duration-700"></div>
-              <div className="flex items-center justify-center w-5 h-5 rounded-full bg-gray-100 group-hover:bg-gray-200 transition-all duration-300 mr-2">
-                <Github className="h-3 w-3 text-gray-600 group-hover:text-gray-700 transition-colors duration-300" />
-              </div>
-              <span className="font-medium">View on GitHub</span>
-              <div className="ml-1 opacity-60 group-hover:opacity-100 transition-opacity duration-300">
-                <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                  <path
-                    fillRule="evenodd"
-                    d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-              </div>
+            <Link
+              to="/templates/"
+              className="inline-flex h-[42px] items-center justify-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-[18px] text-sm font-medium whitespace-nowrap text-[#09090B] transition-colors hover:border-[#D4D4D8] hover:bg-[#FAFAFB]"
+            >
+              Browse Templates
+            </Link>
+            <a
+              href="https://github.com/Promplify/promplify-web"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden h-[42px] items-center justify-center gap-2 rounded-lg px-[14px] text-sm font-medium whitespace-nowrap text-[#52525B] transition-colors hover:bg-[#FAFAFB] hover:text-[#09090B] sm:inline-flex"
+            >
+              View on GitHub
             </a>
-          </Button>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-[#71717A]">
+            <span>Free &amp; self-hostable</span>
+            <span aria-hidden="true">&middot;</span>
+            <span>Full JSON import &amp; export</span>
+            <span aria-hidden="true">&middot;</span>
+            <span>Maintained by GuGuData, LLC</span>
+          </div>
         </div>
 
-        {/* Product Hunt Badge */}
-        <div className="flex justify-center mb-20">
-          <div className="relative h-[54px] w-[250px] flex items-center justify-center group">
-            {!productHuntError ? (
-              <a
-                href="https://www.producthunt.com/posts/promplify?embed=true&utm_source=badge-featured&utm_medium=badge&utm_souce=badge-promplify"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={cn("transform hover:scale-[1.02] transition-all duration-300 relative block", !productHuntLoaded && "opacity-0")}
-              >
-                <div className="absolute -inset-2.5 rounded-lg blur-xs group-hover:blur-sm transition-all duration-300"></div>
-                <div className="relative">
-                  <img
-                    src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=785256&theme=light&t=1737199216475"
-                    alt="Promplify - Amplify Your AI Potential | Product Hunt"
-                    width="250"
-                    height="54"
-                    decoding="async"
-                    onError={() => setProductHuntError(true)}
-                    onLoad={() => setProductHuntLoaded(true)}
-                    className="rounded w-[250px] h-[54px]"
-                  />
-                </div>
-              </a>
-            ) : (
-              <a
-                href="https://www.producthunt.com/posts/promplify"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center px-4 py-2 rounded-md bg-[#EA532A] text-white hover:bg-[#EA532A]/90 transition-colors"
-              >
-                <svg className="w-5 h-5 mr-2" viewBox="0 0 40 40" fill="currentColor">
-                  <path d="M20 0C8.95 0 0 8.95 0 20c0 11.05 8.95 20 20 20s20-8.95 20-20C40 8.95 31.05 0 20 0zm0 36c-8.82 0-16-7.18-16-16S11.18 4 20 4s16 7.18 16 16-7.18 16-16 16z" />
-                  <path d="M22.5 20H17v-6h5.5c1.65 0 3 1.35 3 3s-1.35 3-3 3zM17 26v-6h5.5c1.65 0 3 1.35 3 3s-1.35 3-3 3H17z" />
-                </svg>
-                View on Product Hunt
-              </a>
-            )}
-            {!productHuntLoaded && !productHuntError && (
-              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                <div className="w-5 h-5 border-2 border-[#EA532A] border-t-transparent rounded-full animate-spin" />
+        <div className="mt-10 overflow-hidden rounded-xl border border-[#E4E4E7] bg-white shadow-[0_12px_32px_-12px_rgba(9,9,11,0.08),0_1px_3px_rgba(9,9,11,0.04)]">
+          <div className="flex h-11 items-center justify-between gap-3 border-b border-[#E4E4E7] bg-[#FAFAFB] px-4">
+            <div className="flex items-center gap-1.5" aria-hidden="true">
+              <span className="h-2.5 w-2.5 rounded-full bg-[#E4E4E7]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#E4E4E7]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#E4E4E7]" />
+            </div>
+            <div className="truncate font-mono text-xs text-[#71717A]">promplify.com/dashboard</div>
+            <div className="flex shrink-0 items-center gap-2">
+              <span className="hidden rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1 text-xs font-medium text-[#09090B] sm:inline-flex">
+                Open in AI &#9662;
+              </span>
+              <span className="hidden rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1 text-xs font-medium text-[#09090B] sm:inline-flex">Share</span>
+              <span className="inline-flex rounded-md border border-[#2C106A] bg-[#2C106A] px-2.5 py-1 text-xs font-medium text-white">Save v1.4.0</span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:min-h-[310px] lg:grid-cols-[240px_1fr_240px]">
+            <div className="hidden border-r border-[#E4E4E7] bg-[#FAFAFB] p-3.5 lg:block">
+              <div className="mb-3 rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-xs text-[#71717A]">Search prompts, body, tags...</div>
+              <div className="space-y-1">
+                {workspacePrompts.map((item) => (
+                  <div
+                    key={item.title}
+                    className={
+                      item.active
+                        ? "rounded-[7px] border border-[#E4E4E7] bg-white px-2.5 py-2 shadow-[0_1px_2px_rgba(9,9,11,0.03)]"
+                        : "rounded-[7px] px-2.5 py-2"
+                    }
+                  >
+                    <div className="text-[13px] font-semibold text-[#09090B]">{item.title}</div>
+                    <div className="mt-0.5 font-mono text-[11px] text-[#71717A]">{item.meta}</div>
+                  </div>
+                ))}
               </div>
-            )}
+            </div>
+
+            <div className="min-w-0 p-4 sm:p-5">
+              <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-base font-semibold tracking-[-0.01em] text-[#09090B]">PR Architecture Reviewer</span>
+                <span className="rounded-[5px] bg-[#F5F3FF] px-2 py-0.5 font-mono text-[11px] font-medium text-[#4C1D95]">v1.4.0 &middot; 4 revisions</span>
+              </div>
+              <div className="rounded-lg border border-[#E4E4E7] bg-[#FAFAFB] p-3.5 font-mono text-[12.5px] leading-[1.65] text-[#27272A]">
+                You are a principal <span className="rounded bg-[#EDE9FE] px-1.5 py-0.5 font-medium text-[#4C1D95]">{"{{language}}"}</span> engineer reviewing a
+                pull request for <span className="rounded bg-[#EDE9FE] px-1.5 py-0.5 font-medium text-[#4C1D95]">{"{{service_name}}"}</span>.
+                <br />
+                <br />
+                1. Identify correctness bugs, auth boundary flaws, and N+1 queries.
+                <br />
+                2. Rank findings by severity (P0 / P1 / P2) with exact line references.
+                <br />
+                3. Propose minimal, drop-in patches rather than full rewrites.
+                <br />
+                <br />
+                Output format: <span className="rounded bg-[#EDE9FE] px-1.5 py-0.5 font-medium text-[#4C1D95]">{"{{output_format}}"}</span>
+              </div>
+            </div>
+
+            <div className="hidden border-l border-[#E4E4E7] bg-white p-4 lg:block">
+              <div className="mb-2.5 text-[11px] font-semibold tracking-[0.06em] text-[#71717A] uppercase">Variables (3 detected)</div>
+              <div className="space-y-2.5">
+                {detectedVariables.map((variable) => (
+                  <div key={variable.name}>
+                    <div className="mb-1 font-mono text-[11px] text-[#52525B]">{variable.name}</div>
+                    <div className="rounded-md border border-[#E4E4E7] bg-[#FAFAFB] px-2 py-1.5 text-xs text-[#09090B]">{variable.value}</div>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-3.5 mb-2.5 text-[11px] font-semibold tracking-[0.06em] text-[#71717A] uppercase">Launch With Filled Values</div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {launchTargets.map((target) => (
+                  <div key={target} className="rounded-md border border-[#E4E4E7] bg-white px-2 py-1.5 text-center text-[11.5px] font-medium text-[#09090B]">
+                    {target}
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       </div>
-
-      {/* Wave transition */}
-      <div className="absolute bottom-0 left-0 right-0 h-20 bg-linear-to-b from-transparent to-white/80 pointer-events-none" />
-      <div className="absolute -bottom-17 left-0 right-0 animate-wave pointer-events-none">
-        <svg viewBox="0 0 1440 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path
-            d="M0 30L60 25C120 20 240 10 360 15C480 20 600 40 720 45C840 50 960 40 1080 35C1200 30 1320 30 1380 30L1440 30V120H1380C1320 120 1200 120 1080 120C960 120 840 120 720 120C600 120 480 120 360 120C240 120 120 120 60 120H0V30Z"
-            fill="white"
-          />
-        </svg>
-      </div>
-    </div>
+    </section>
   );
 };

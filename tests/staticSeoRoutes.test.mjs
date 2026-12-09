@@ -8,9 +8,11 @@ const sitemap = await readFile(new URL("../public/sitemap.xml", import.meta.url)
 const indexHtml = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const privacyPage = await readFile(new URL("../src/pages/Privacy.tsx", import.meta.url), "utf8");
 const termsPage = await readFile(new URL("../src/pages/Terms.tsx", import.meta.url), "utf8");
+const aboutPage = await readFile(new URL("../src/pages/About.tsx", import.meta.url), "utf8");
+const changelogPage = await readFile(new URL("../src/pages/Changelog.tsx", import.meta.url), "utf8");
 
-test("generates canonical static pages for public legal routes", () => {
-  for (const route of ["privacy", "terms"]) {
+test("generates canonical static pages for public legal and editorial routes", () => {
+  for (const route of ["privacy", "terms", "about", "changelog"]) {
     assert.match(generator, new RegExp(`outputPath: "${route}"[\\s\\S]*?urlPath: "/${route}/"`));
     assert.match(redirects, new RegExp(`^/${route} /${route}/ 301$`, "m"));
     assert.match(sitemap, new RegExp(`<loc>https://promplify\\.com/${route}/</loc>`));
@@ -18,6 +20,8 @@ test("generates canonical static pages for public legal routes", () => {
 
   assert.match(privacyPage, /canonicalPath="\/privacy\/"/);
   assert.match(termsPage, /canonicalPath="\/terms\/"/);
+  assert.match(aboutPage, /canonicalPath="\/about\/"/);
+  assert.match(changelogPage, /canonicalPath="\/changelog\/"/);
 });
 
 test("serves settings without an internal redirect target", () => {
@@ -52,6 +56,8 @@ test("generates a route-specific static heading for every public shell", () => {
   assert.match(generator, /heading: "Reusable AI prompt templates"/);
   assert.match(generator, /heading: "Discover shared AI prompts"/);
   assert.match(generator, /heading: "Promplify API documentation"/);
+  assert.match(generator, /heading: "About Promplify"/);
+  assert.match(generator, /heading: "Promplify changelog"/);
   assert.ok(generator.includes("/<noscript>[\\s\\S]*?<\\/noscript>/"));
   assert.ok(generator.includes("<h1>${escapeAttribute(route.heading)}</h1>"));
   assert.ok(generator.includes('data-seo-prerendered="true"'));

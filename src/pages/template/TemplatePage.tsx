@@ -12,7 +12,7 @@ import { getErrorMessage } from "@/lib/errors";
 import { supabase } from "@/lib/supabase";
 import { countTokensExact, estimateTokenCount } from "@/lib/tokenCounter";
 import { updateMeta } from "@/utils/meta";
-import { ChevronRight, Copy, Eye } from "lucide-react";
+import { Check, ChevronRight, Copy, Eye, Tag } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -34,6 +34,7 @@ export default function TemplatePage() {
   const autoSaveAttemptedRef = useRef(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [templateData, setTemplateData] = useState<PromptTemplate | null>(null);
   const [viewCount, setViewCount] = useState(0);
@@ -43,7 +44,6 @@ export default function TemplatePage() {
       try {
         setIsLoading(true);
 
-        // Get the template data
         const { data: template, error: templateError } = await supabase.from("prompt_template").select("*").eq("id", id).single();
 
         if (templateError) {
@@ -56,14 +56,12 @@ export default function TemplatePage() {
           return;
         }
 
-        // Estimate token count without loading the full BPE vocabulary on page view
         const systemTokens = template.system_prompt ? estimateTokenCount(template.system_prompt) : 0;
         template.token_count = systemTokens;
 
         setTemplateData(template as PromptTemplate);
         setViewCount(template.views || 0);
 
-        // Update view count through RPC
         try {
           const { data: updatedViews, error: updateError } = await supabase.rpc("increment_template_views", {
             p_template_id: template.id,
@@ -94,10 +92,9 @@ export default function TemplatePage() {
     }
   }, [id]);
 
-  // Update meta data when template data changes
   useEffect(() => {
     if (templateData) {
-      const title = `${templateData.title} - Promplify`;
+      const title = `${templateData.title} | Promplify`;
       const description = templateData.description || "A prompt template from Promplify";
       const keywords = `AI prompt, ${templateData.title}, prompt template, AI assistant, prompt engineering`;
 
@@ -199,50 +196,51 @@ export default function TemplatePage() {
     try {
       await navigator.clipboard.writeText(text);
       trackPromptCopied("template_detail");
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
       toast.success("Copied to clipboard");
-    } catch (err) {
+    } catch {
       toast.error("Failed to copy to clipboard");
     }
   };
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-black flex flex-col">
-        <SEO title="Loading Template - Promplify" description="Loading a prompt template from Promplify" canonicalPath={`/template/${id}`} />
+      <div className="min-h-screen bg-white text-zinc-950 flex flex-col">
+        <SEO title="Loading Template | Promplify" description="Loading a prompt template from Promplify" canonicalPath={`/template/${id}`} />
         <Navigation />
-        <main className="flex-1 min-h-screen w-full max-w-7xl mx-auto py-20 px-4 sm:px-6 lg:px-8">
+        <main className="flex-1 min-h-screen w-full max-w-7xl mx-auto px-4 sm:px-7 py-8 sm:py-12">
           <div className="mb-6 min-h-6 flex items-center">
-            <div className="h-5 w-48 bg-white/10 rounded animate-pulse"></div>
+            <div className="h-4 w-48 bg-zinc-100 rounded animate-pulse" />
           </div>
-          <div key="template-loading" className="bg-white/5 backdrop-blur-lg border border-white/10 shadow-2xl rounded-lg overflow-hidden">
-            <div className="px-4 sm:px-8 py-6 border-b border-white/10">
+          <div key="template-loading" className="bg-white border border-zinc-200 rounded-xl overflow-hidden">
+            <div className="px-5 sm:px-8 py-6 border-b border-zinc-200 bg-[#FAFAFB]">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="space-y-4">
-                  <div className="h-8 w-64 max-w-full bg-white/10 rounded animate-pulse"></div>
-                  <div className="h-4 w-96 max-w-full bg-white/10 rounded animate-pulse"></div>
+                <div className="space-y-3">
+                  <div className="h-7 w-64 max-w-full bg-zinc-200 rounded animate-pulse" />
+                  <div className="h-4 w-96 max-w-full bg-zinc-100 rounded animate-pulse" />
                 </div>
-                <div className="h-10 w-32 bg-white/10 rounded animate-pulse shrink-0"></div>
+                <div className="h-10 w-36 bg-zinc-200 rounded-md animate-pulse shrink-0" />
               </div>
             </div>
-            <div className="px-4 sm:px-8 py-6 space-y-6">
+            <div className="px-5 sm:px-8 py-6 space-y-6">
               <div>
-                <div className="flex items-center justify-between mb-4">
-                  <div className="h-5 w-32 bg-white/10 rounded animate-pulse"></div>
-                  <div className="h-8 w-24 bg-white/10 rounded animate-pulse"></div>
+                <div className="flex items-center justify-between mb-3">
+                  <div className="h-5 w-32 bg-zinc-100 rounded animate-pulse" />
+                  <div className="h-8 w-20 bg-zinc-100 rounded animate-pulse" />
                 </div>
-                <div className="p-4 bg-white/5 rounded-lg border border-white/10">
+                <div className="p-4 bg-[#FAFAFB] rounded-lg border border-zinc-200">
                   <div className="space-y-3">
-                    <div className="h-4 w-full bg-white/10 rounded animate-pulse"></div>
-                    <div className="h-4 w-3/4 bg-white/10 rounded animate-pulse"></div>
-                    <div className="h-4 w-5/6 bg-white/10 rounded animate-pulse"></div>
-                    <div className="h-4 w-2/3 bg-white/10 rounded animate-pulse"></div>
+                    <div className="h-4 w-full bg-zinc-200/70 rounded animate-pulse" />
+                    <div className="h-4 w-3/4 bg-zinc-200/70 rounded animate-pulse" />
+                    <div className="h-4 w-5/6 bg-zinc-200/70 rounded animate-pulse" />
+                    <div className="h-4 w-2/3 bg-zinc-200/70 rounded animate-pulse" />
                   </div>
                 </div>
               </div>
-              <div className="flex items-center gap-4 pt-4 border-t border-white/10">
-                <div className="h-6 w-24 bg-white/10 rounded animate-pulse"></div>
-                <div className="h-6 w-32 bg-white/10 rounded animate-pulse"></div>
-                <div className="h-6 w-28 bg-white/10 rounded animate-pulse"></div>
+              <div className="flex items-center gap-3 pt-4 border-t border-zinc-200">
+                <div className="h-6 w-24 bg-zinc-100 rounded animate-pulse" />
+                <div className="h-6 w-28 bg-zinc-100 rounded animate-pulse" />
               </div>
             </div>
           </div>
@@ -254,20 +252,25 @@ export default function TemplatePage() {
 
   if (error || !templateData) {
     return (
-      <div className="min-h-screen bg-black flex flex-col">
+      <div className="min-h-screen bg-white text-zinc-950 flex flex-col">
         <SEO
-          title="Template Not Found - Promplify"
+          title="Template Not Found | Promplify"
           description="The template you're looking for might have been removed or is no longer accessible"
           canonicalPath={`/template/${id}`}
         />
         <Navigation />
-        <main className="flex-1 min-h-screen w-full flex items-center justify-center py-32 px-4">
-          <div key="template-error" className="text-center">
-            <h2 className="text-2xl font-semibold text-white mb-2">Template Not Found</h2>
-            <p className="text-gray-400 mb-4">{error || "The template you're looking for might have been removed or is no longer accessible."}</p>
-            <Button variant="outline" onClick={() => (window.location.href = "/")}>
-              Return to Homepage
-            </Button>
+        <main className="flex-1 min-h-screen w-full max-w-7xl mx-auto px-4 sm:px-7 py-16 flex items-center justify-center">
+          <div key="template-error" className="text-center max-w-md border border-zinc-200 bg-[#FAFAFB] rounded-xl p-8">
+            <h1 className="text-2xl font-semibold text-zinc-950 mb-2">Template Not Found</h1>
+            <p className="text-sm text-zinc-600 mb-6">{error || "The template you're looking for might have been removed or is no longer accessible."}</p>
+            <div className="flex items-center justify-center gap-3">
+              <Button variant="outline" onClick={() => navigate("/templates/")} className="border-zinc-200 bg-white">
+                Browse Templates
+              </Button>
+              <Button onClick={() => navigate("/")} className="bg-[#2C106A] hover:bg-[#1E0B4B] text-white">
+                Return Home
+              </Button>
+            </div>
           </div>
         </main>
         <Footer />
@@ -276,101 +279,106 @@ export default function TemplatePage() {
   }
 
   return (
-    <div className="min-h-screen bg-black flex flex-col">
+    <div className="min-h-screen bg-white text-zinc-950 flex flex-col">
       <SEO
-        title={`${templateData.title} - Promplify`}
+        title={`${templateData.title} | Promplify`}
         description={templateData.description || "A prompt template from Promplify"}
         canonicalPath={`/template/${id}`}
         keywords={`AI prompt, ${templateData.title}, prompt template, AI assistant, prompt engineering`}
       />
       <Navigation />
-      <main className="flex-1 min-h-screen w-full max-w-7xl mx-auto py-20 px-4 sm:px-6 lg:px-8">
+      <main className="flex-1 min-h-screen w-full max-w-7xl mx-auto px-4 sm:px-7 py-8 sm:py-12">
         <div className="mb-6 min-h-6 flex items-center">
           <Breadcrumb>
             <BreadcrumbList>
               <BreadcrumbItem>
                 <BreadcrumbLink asChild>
-                  <Link to="/" className="text-gray-400 hover:text-white transition-colors">
+                  <Link to="/" className="text-zinc-500 hover:text-zinc-950 transition-colors">
                     Home
                   </Link>
                 </BreadcrumbLink>
               </BreadcrumbItem>
               <BreadcrumbItem>
-                <ChevronRight className="h-4 w-4 text-gray-500" />
+                <ChevronRight className="h-4 w-4 text-zinc-400" />
               </BreadcrumbItem>
               <BreadcrumbItem>
                 <BreadcrumbLink asChild>
-                  <Link to="/templates/" className="text-gray-400 hover:text-white transition-colors">
+                  <Link to="/templates/" className="text-zinc-500 hover:text-zinc-950 transition-colors">
                     Templates
                   </Link>
                 </BreadcrumbLink>
               </BreadcrumbItem>
               <BreadcrumbItem>
-                <ChevronRight className="h-4 w-4 text-gray-500" />
+                <ChevronRight className="h-4 w-4 text-zinc-400" />
               </BreadcrumbItem>
               <BreadcrumbItem>
-                <BreadcrumbPage className="text-white">{templateData.title}</BreadcrumbPage>
+                <BreadcrumbPage className="text-zinc-950 font-medium truncate max-w-[200px] sm:max-w-md">{templateData.title}</BreadcrumbPage>
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
         </div>
-        <div key="template-loaded" className="bg-white/5 backdrop-blur-lg border border-white/10 shadow-2xl rounded-lg overflow-hidden">
-          <div className="px-4 sm:px-8 py-6 border-b border-white/10">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+
+        <div key="template-loaded" className="bg-white border border-zinc-200 rounded-xl overflow-hidden">
+          <div className="px-5 sm:px-8 py-6 border-b border-zinc-200 bg-[#FAFAFB]">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div className="space-y-2">
-                <div className="flex flex-wrap items-center gap-3">
-                  <h1 className="text-2xl font-semibold text-white">{templateData.title}</h1>
-                  <Badge variant="secondary" className="bg-purple-500/20 text-purple-300 hover:bg-purple-500/30">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">{templateData.title}</h1>
+                  <Badge variant="secondary" className="bg-[#F5F3FF] text-[#4C1D95] border border-[#DDD6FE] font-mono text-xs hover:bg-[#F5F3FF]">
                     v1.0.0
                   </Badge>
                 </div>
-                {templateData.description && <p className="text-gray-400">{templateData.description}</p>}
+                {templateData.description && <p className="text-sm text-zinc-600 max-w-3xl">{templateData.description}</p>}
               </div>
-              <div className="flex flex-wrap items-center gap-3 sm:gap-4">
-                <div className="flex items-center gap-2 text-gray-400">
-                  <Eye className="w-4 h-4" />
-                  <span>{viewCount}</span>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="inline-flex items-center gap-1.5 text-xs font-mono text-zinc-500 px-2.5 py-1.5 rounded-md border border-zinc-200 bg-white">
+                  <Eye className="w-3.5 h-3.5" />
+                  <span>{viewCount} views</span>
                 </div>
                 <SocialShare
                   title={templateData.title}
                   url={window.location.href}
                   description={templateData.description || "A prompt template from Promplify"}
                 />
-                <Button onClick={handleSavePrompt} disabled={isSaving} className="bg-purple-600 hover:bg-purple-700">
+                <Button onClick={handleSavePrompt} disabled={isSaving} className="bg-[#2C106A] hover:bg-[#1E0B4B] text-white h-9 px-4">
                   {isSaving ? "Saving..." : "Save to My Prompts"}
                 </Button>
               </div>
             </div>
           </div>
 
-          <div className="px-4 sm:px-8 py-6 space-y-6">
+          <div className="px-5 sm:px-8 py-6 space-y-6">
             {templateData.system_prompt && (
               <div>
-                <div className="flex items-center justify-between mb-2">
-                  <Label className="text-sm font-medium text-gray-300">System Prompt</Label>
+                <div className="flex items-center justify-between mb-2.5">
+                  <Label className="text-sm font-semibold text-zinc-900">System Prompt</Label>
                   <Button
-                    variant="ghost"
+                    variant="outline"
                     size="sm"
-                    className="text-gray-400 hover:text-white hover:bg-white/10"
+                    className="border-zinc-200 bg-white text-zinc-700 hover:text-zinc-950 hover:bg-zinc-50 h-8"
                     onClick={() => handleCopyPrompt(templateData.system_prompt)}
                   >
-                    <Copy className="w-4 h-4 mr-2" />
-                    Copy
+                    {copied ? <Check className="w-3.5 h-3.5 mr-1.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 mr-1.5" />}
+                    {copied ? "Copied" : "Copy"}
                   </Button>
                 </div>
-                <div className="p-4 bg-white/5 rounded-lg border border-white/10">
-                  <pre className="text-sm whitespace-pre-wrap font-mono text-gray-300">{templateData.system_prompt}</pre>
+                <div className="p-4 sm:p-5 bg-[#FAFAFB] rounded-lg border border-zinc-200">
+                  <pre className="text-xs sm:text-sm leading-relaxed whitespace-pre-wrap font-mono text-zinc-800">{templateData.system_prompt}</pre>
                 </div>
               </div>
             )}
 
-            <div className="flex items-center gap-4 text-sm text-gray-400 pt-4 border-t border-white/10">
-              <Badge variant="outline" className="border-purple-500/50 text-purple-300">
-                {templateData.token_count || 0} tokens
+            <div className="flex flex-wrap items-center gap-2.5 text-xs pt-4 border-t border-zinc-200">
+              <Badge variant="outline" className="border-[#DDD6FE] bg-[#F5F3FF] text-[#4C1D95] font-mono">
+                ~{templateData.token_count || 0} tokens
               </Badge>
-              <Badge variant="outline" className="border-blue-500/50 text-blue-300">
-                AI Assistant
-              </Badge>
+              {templateData.category && (
+                <Badge variant="outline" className="border-zinc-200 bg-white text-zinc-700 inline-flex items-center gap-1">
+                  <Tag className="w-3 h-3" />
+                  {templateData.category}
+                </Badge>
+              )}
             </div>
           </div>
         </div>

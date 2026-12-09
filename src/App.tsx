@@ -5,9 +5,11 @@ import { ChunkLoadErrorBoundary } from "./components/ChunkLoadErrorBoundary";
 import { useProductSessionTracking } from "./hooks/useProductSessionTracking";
 import Index from "./pages/Index";
 
+const About = lazy(() => import("./pages/About"));
 const ApiDocs = lazy(() => import("./pages/ApiDocs"));
 const Auth = lazy(() => import("./pages/Auth"));
 const Callback = lazy(() => import("./pages/auth/Callback"));
+const Changelog = lazy(() => import("./pages/Changelog"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Settings = lazy(() => import("./pages/dashboard/Settings"));
 const Discover = lazy(() => import("./pages/Discover"));
@@ -36,12 +38,16 @@ function App() {
         <Suspense
           fallback={
             <div className="min-h-screen bg-white" aria-label="Loading page">
-              <div className="h-16 bg-black" />
+              <div className="h-16 border-b border-zinc-200 bg-white" />
             </div>
           }
         >
           <Routes>
             <Route path="/" element={<Index />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/about/" element={<About />} />
+            <Route path="/changelog" element={<Changelog />} />
+            <Route path="/changelog/" element={<Changelog />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/auth/callback" element={<Callback />} />
             <Route path="/reset-password" element={<ResetPassword />} />

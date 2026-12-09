@@ -4,7 +4,7 @@ import path from "node:path";
 const distDir = path.resolve("dist");
 const sourceHtmlPath = path.join(distDir, "index.html");
 
-const defaultImage = "https://promplify.com/web-app-manifest-512x512.png";
+const defaultImage = "https://promplify.com/og-promplify.png";
 
 const publisher = {
   "@type": "Organization",
@@ -17,7 +17,7 @@ const routes = [
   {
     outputPath: "auth",
     urlPath: "/auth/",
-    title: "Sign In - Promplify",
+    title: "Sign In | Promplify",
     heading: "Sign in to Promplify",
     description: "Sign in or create an account to continue managing your AI prompts with Promplify.",
     keywords: "Promplify sign in, prompt management account",
@@ -26,7 +26,7 @@ const routes = [
   {
     outputPath: "auth/callback",
     urlPath: "/auth/callback/",
-    title: "Complete Sign In - Promplify",
+    title: "Complete Sign In | Promplify",
     heading: "Complete your Promplify sign-in",
     description: "Complete your Promplify sign-in and continue to your prompt workspace.",
     keywords: "Promplify authentication callback",
@@ -143,7 +143,7 @@ const routes = [
     outputPath: "discover",
     urlPath: "/discover/",
     preloadChunkPrefix: "Discover-",
-    title: "Community Prompts, Shared AI Prompts & Prompt Library - Promplify",
+    title: "Community Prompts & Shared AI Prompts | Promplify",
     heading: "Discover shared AI prompts",
     description:
       "Discover community prompts, browse shared AI prompt examples, and save useful prompts into your own prompt library for repeatable AI workflows.",
@@ -206,8 +206,7 @@ const routes = [
     outputPath: "api-docs",
     urlPath: "/api-docs/",
     preloadChunkPrefix: "ApiDocs-",
-    darkSurface: true,
-    title: "Prompt API Documentation - Promplify",
+    title: "Prompt API Documentation | Promplify",
     heading: "Promplify API documentation",
     description:
       "Integrate Promplify prompts into your applications with API token authentication, version-aware prompt retrieval, and secure prompt workflows.",
@@ -262,18 +261,111 @@ const routes = [
     ],
   },
   {
+    outputPath: "about",
+    urlPath: "/about/",
+    title: "About | Promplify",
+    heading: "About Promplify",
+    description: "Learn about Promplify's MIT open-source prompt workspace, self-hosting philosophy, and the GuGuData, LLC team operating promplify.com.",
+    keywords: "About Promplify, open source prompt manager, MIT license, GuGuData LLC",
+    structuredData: {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebPage",
+          name: "About Promplify",
+          url: "https://promplify.com/about/",
+          description: "Learn about Promplify's MIT open-source prompt workspace, self-hosting philosophy, and the GuGuData, LLC team operating promplify.com.",
+          publisher,
+        },
+        {
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            {
+              "@type": "ListItem",
+              position: 1,
+              name: "Home",
+              item: "https://promplify.com/",
+            },
+            {
+              "@type": "ListItem",
+              position: 2,
+              name: "About",
+              item: "https://promplify.com/about/",
+            },
+          ],
+        },
+      ],
+    },
+    sections: [
+      {
+        title: "Open-source prompt engineering workspace",
+        items: [
+          "Promplify is open source under the MIT License so individuals and teams can inspect, modify, and self-host their prompt library.",
+          "Keep full JSON ownership and commercial rights over every prompt, variable template, and revision snapshot you author.",
+          "Maintained by GuGuData, LLC (1111B S Governors Ave STE 3590, Dover, DE 19904, United States).",
+        ],
+      },
+    ],
+  },
+  {
+    outputPath: "changelog",
+    urlPath: "/changelog/",
+    title: "Changelog | Promplify",
+    heading: "Promplify changelog",
+    description: "Product updates, platform improvements, and release notes for Promplify.",
+    keywords: "Promplify changelog, release notes, product updates, prompt management",
+    structuredData: {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebPage",
+          name: "Promplify Changelog",
+          url: "https://promplify.com/changelog/",
+          description: "Product updates, platform improvements, and release notes for Promplify.",
+          publisher,
+        },
+        {
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            {
+              "@type": "ListItem",
+              position: 1,
+              name: "Home",
+              item: "https://promplify.com/",
+            },
+            {
+              "@type": "ListItem",
+              position: 2,
+              name: "Changelog",
+              item: "https://promplify.com/changelog/",
+            },
+          ],
+        },
+      ],
+    },
+    sections: [
+      {
+        title: "Recent releases",
+        items: [
+          "Unified Editorial Developer Light design across public templates, community discover, API documentation, and workspace pages.",
+          "Updated legal and privacy disclosures for GuGuData, LLC with transparent subprocessor details and self-service data controls.",
+        ],
+      },
+    ],
+  },
+  {
     outputPath: "privacy",
     urlPath: "/privacy/",
-    title: "Privacy Policy and Data Protection - Promplify",
+    title: "Privacy Policy | Promplify",
     heading: "Privacy policy and data protection",
-    description: "Learn how Promplify collects, uses, stores, and protects your data when you use our AI prompt management platform and related services.",
-    keywords: "Promplify privacy policy, data protection, user privacy",
+    description: "Learn how GuGuData, LLC collects, uses, stores, and protects your data when you use Promplify.",
+    keywords: "Promplify privacy policy, GuGuData LLC, data protection, user privacy",
     sections: [
       {
         title: "How Promplify handles your data",
         items: [
-          "Explains account information, prompt storage, operational telemetry, and security safeguards used to operate Promplify.",
-          "Describes data retention practices, access controls, and how users can request export or deletion of account records.",
+          "Explains account information, prompt storage, subprocessors (Supabase, Cloudflare, analytics, Sentry, AI Optimize), and security safeguards.",
+          "Describes JSON data export, self-service account deletion in Settings, and one-click broadcast opt-out controls.",
         ],
       },
     ],
@@ -281,17 +373,16 @@ const routes = [
   {
     outputPath: "terms",
     urlPath: "/terms/",
-    title: "Terms of Service - Promplify",
+    title: "Terms of Service | Promplify",
     heading: "Promplify terms of service",
-    description:
-      "Read Promplify's Terms of Service to understand account responsibilities, acceptable use, service limitations, and your rights when using the platform.",
-    keywords: "Promplify terms of service, user agreement, legal terms",
+    description: "Read Promplify's Terms of Service covering full user ownership and commercial rights, MIT open-source licensing, and Delaware governing law.",
+    keywords: "Promplify terms of service, user agreement, MIT license, Delaware governing law",
     sections: [
       {
         title: "Key terms covered",
         items: [
-          "Account registration responsibilities, API usage guidelines, and acceptable use standards for shared prompts.",
-          "Intellectual property ownership of user-created prompts, service availability terms, and support contacts.",
+          "Users retain 100% ownership and full commercial rights to prompts they create; Promplify source code is licensed under the MIT License.",
+          "Covers revocable Discover display permissions, acceptable use standards, and State of Delaware governing law.",
         ],
       },
     ],
@@ -299,7 +390,7 @@ const routes = [
   {
     outputPath: "settings",
     urlPath: "/settings/",
-    title: "Account Settings - Promplify",
+    title: "Account Settings | Promplify",
     heading: "Promplify account settings",
     description: "Manage your Promplify account, preferences, and API access.",
     keywords: "Promplify account settings, API access",
@@ -333,24 +424,23 @@ const buildPrerenderedMain = (route) => {
     )
     .join("\n");
 
-  const mainStyle = route.darkSurface
-    ? "min-height:100vh;box-sizing:border-box;padding:88px 20px 48px;font-family:system-ui,-apple-system,sans-serif;line-height:1.65;background:#000;color:#f9fafb"
-    : "max-width:780px;min-height:100vh;box-sizing:border-box;margin:0 auto;padding:88px 20px 48px;font-family:system-ui,-apple-system,sans-serif;line-height:1.65;color:#111827";
+  const mainStyle =
+    "max-width:1280px;min-height:100vh;box-sizing:border-box;margin:0 auto;padding:48px 28px 64px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;line-height:1.65;background:#ffffff;color:#09090b";
 
   const contentLines = [
     `        <h1>${escapeAttribute(route.heading)}</h1>`,
     `        <p>${escapeAttribute(route.description)}</p>`,
     sectionsHtml,
     `        <nav aria-label="Primary links">`,
-    `          <a href="/">Home</a> · <a href="/templates/">AI Prompt Templates</a> · <a href="/discover/">Discover Community Prompts</a> · <a href="/api-docs/">Prompt API Documentation</a> · <a href="/privacy/">Privacy Policy</a> · <a href="/terms/">Terms of Service</a>`,
+    `          <a href="/">Home</a> · <a href="/templates/">AI Prompt Templates</a> · <a href="/discover/">Discover Community Prompts</a> · <a href="/api-docs/">Prompt API Documentation</a> · <a href="/about/">About</a> · <a href="/changelog/">Changelog</a> · <a href="/privacy/">Privacy Policy</a> · <a href="/terms/">Terms of Service</a>`,
     `        </nav>`,
   ].filter(Boolean);
 
   return [
     `<div id="root">`,
-    `      <header aria-hidden="true" style="position:fixed;top:0;left:0;right:0;height:64px;background:#000"></header>`,
+    `      <header aria-hidden="true" style="position:sticky;top:0;height:64px;background:rgba(255,255,255,0.92);border-bottom:1px solid #e4e4e7"></header>`,
     `      <main data-seo-prerendered="true" style="${mainStyle}">`,
-    ...(route.darkSurface ? [`        <article style="max-width:780px;margin:0 auto">`, ...contentLines, `        </article>`] : contentLines),
+    ...contentLines,
     `      </main>`,
     `    </div>`,
   ]

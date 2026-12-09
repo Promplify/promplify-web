@@ -1,98 +1,82 @@
-import { Button } from "@/components/ui/button";
-import { ArrowRight, BookMarked, Gauge, Share2, Sparkles } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 
-const steps = [
+const curatedTemplates = [
   {
-    number: "01",
-    icon: BookMarked,
-    title: "Create & Save",
-    description: "Create prompts and keep them organized for different models and tasks.",
-    comingSoon: false,
+    category: "Coding",
+    tokens: "~184 tokens",
+    title: "PR Architecture & Security Reviewer",
+    description: "Review diffs for correctness, auth boundaries, and performance regressions with ranked fixes.",
+    snippet: "You are a principal {{language}} engineer reviewing a diff for {{service}}...",
+    variables: "3 variables",
+    to: "/templates/",
   },
   {
-    number: "02",
-    icon: Sparkles,
-    title: "Optimize & Improve",
-    description: "Use focused suggestions to improve clarity, structure, and output quality.",
-    comingSoon: false,
+    category: "Writing",
+    tokens: "~146 tokens",
+    title: "Technical Changelog & Release Editor",
+    description: "Turn raw commit logs and PR summaries into concise, customer-facing release notes.",
+    snippet: "Transform the following merged PRs into grouped release notes for {{audience}}...",
+    variables: "2 variables",
+    to: "/templates/",
   },
   {
-    number: "03",
-    icon: Share2,
-    title: "Share & Collaborate",
-    description: "Share prompts through links and keep changes organized by version.",
-    comingSoon: false,
-  },
-  {
-    number: "04",
-    icon: Gauge,
-    title: "Monitor & Analyze",
-    description: "Review token usage and prompt performance trends over time.",
-    comingSoon: true,
+    category: "Data & SQL",
+    tokens: "~162 tokens",
+    title: "PostgreSQL Query & Index Auditor",
+    description: "Analyze EXPLAIN plans, spot sequential scans, and recommend safe non-blocking indexes.",
+    snippet: "Inspect this PostgreSQL {{pg_version}} query and EXPLAIN ANALYZE output...",
+    variables: "2 variables",
+    to: "/templates/",
   },
 ];
 
 export const HowItWorks = () => {
   return (
-    <div className="py-16 bg-linear-to-b from-gray-50/50 to-white" id="how-it-works">
-      <div className="container mx-auto px-4 max-w-7xl">
-        <div className="text-center mb-8 sm:mb-12">
-          <span className="inline-block px-4 py-1.5 mb-4 text-sm font-semibold rounded-full bg-linear-to-r from-[#2C106A]/10 to-purple-500/10 text-primary">
-            How It Works
-          </span>
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold mb-4 bg-clip-text text-transparent bg-linear-to-r from-[#2C106A] to-purple-600">
-            Build a Repeatable Prompt Workflow
-          </h2>
-          <p className="text-sm sm:text-base text-gray-600 max-w-2xl mx-auto px-4">Create, improve, share, and review prompts in one consistent workflow.</p>
+    <section className="border-b border-[#E4E4E7] bg-[#FAFAFB] py-16" id="templates-preview">
+      <div className="mx-auto max-w-7xl px-4 sm:px-7">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <h2 className="text-[28px] font-semibold tracking-[-0.025em] text-[#09090B]">Curated prompt templates</h2>
+            <p className="mt-1.5 max-w-[720px] text-[15px] text-[#52525B]">
+              Structured, ready-to-adapt templates across coding, writing, research, data, and marketing.
+            </p>
+          </div>
+          <Link
+            to="/templates/"
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-3.5 text-sm font-medium whitespace-nowrap text-[#09090B] transition-colors hover:border-[#D4D4D8] hover:bg-[#FAFAFB]"
+          >
+            Browse all templates
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8 mb-8 sm:mb-12 px-4 sm:px-6 lg:px-8">
-          {steps.map((step, index) => (
-            <div key={index} className="relative group hover:-translate-y-1 transition-transform duration-300">
-              <div className="bg-white rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow duration-300 h-full">
-                <div className="absolute -top-3 -right-3 bg-primary text-white w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold">
-                  {step.number}
-                </div>
-
-                <div className="relative h-full flex flex-col">
-                  <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300">
-                    <step.icon className="w-7 h-7 text-primary" />
-                  </div>
-                  <div className="grow">
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-xl font-semibold text-gray-900 mb-1">{step.title}</h3>
-                      {step.comingSoon && <span className="text-xs font-medium text-gray-500">Coming soon</span>}
-                    </div>
-                    <p className="text-gray-600 text-sm mt-2 line-clamp-3">{step.description}</p>
-                  </div>
-                </div>
-
-                {index < steps.length - 1 && (
-                  <div className="hidden lg:block absolute top-1/2 -right-8 transform -translate-y-1/2 z-10">
-                    <ArrowRight className="w-6 h-6 text-primary/30" />
-                  </div>
-                )}
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+          {curatedTemplates.map((template) => (
+            <div
+              key={template.title}
+              className="flex h-full flex-col rounded-[10px] border border-[#E4E4E7] bg-white p-5 transition-colors hover:border-[#D4D4D8]"
+            >
+              <div className="mb-2.5 flex items-center justify-between gap-2">
+                <span className="rounded-[5px] bg-[#F5F3FF] px-2 py-0.5 text-xs font-medium text-[#4C1D95]">{template.category}</span>
+                <span className="font-mono text-xs text-[#71717A]">{template.tokens}</span>
+              </div>
+              <h3 className="mb-1.5 text-base font-semibold text-[#09090B]">{template.title}</h3>
+              <p className="mb-3.5 text-[13.5px] leading-relaxed text-[#52525B]">{template.description}</p>
+              <div className="mb-4 flex-1 rounded-[7px] border border-[#E4E4E7] bg-[#FAFAFB] px-3 py-2.5 font-mono text-xs leading-relaxed text-[#52525B]">
+                {template.snippet}
+              </div>
+              <div className="mt-auto flex items-center justify-between text-[13px]">
+                <Link to={template.to} className="inline-flex items-center gap-1 font-medium text-[#2C106A] transition-colors hover:text-[#1E0B4B]">
+                  Open template
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+                <span className="font-normal text-[#71717A]">{template.variables}</span>
               </div>
             </div>
           ))}
         </div>
-
-        <div className="text-center">
-          <Link to="/auth">
-            <Button size="lg" className="bg-primary hover:bg-primary/90 group px-8">
-              Start Managing Your Prompts
-              <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
-            </Button>
-          </Link>
-          <p className="mt-4 text-sm text-gray-500">
-            Already have an account?{" "}
-            <Link to="/auth" className="text-primary hover:underline">
-              Sign in
-            </Link>
-          </p>
-        </div>
       </div>
-    </div>
+    </section>
   );
 };

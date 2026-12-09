@@ -1,11 +1,12 @@
 import { Button } from "@/components/ui/button";
-import { DiscoverPrompt } from "@/types/discover";
+import { DiscoverProfile, DiscoverPrompt } from "@/types/discover";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { DiscoverCard } from "./DiscoverCard";
 
 interface DiscoverFeaturedProps {
   featuredPrompts: DiscoverPrompt[];
+  authorsById?: Record<string, DiscoverProfile>;
 }
 
 function getMediaQueryMatch(query: string): boolean {
@@ -30,15 +31,13 @@ function useMediaQuery(query: string): boolean {
   return matches;
 }
 
-export function DiscoverFeatured({ featuredPrompts }: DiscoverFeaturedProps) {
+export function DiscoverFeatured({ featuredPrompts, authorsById }: DiscoverFeaturedProps) {
   const [currentSlide, setCurrentSlide] = useState(0);
 
-  // Use matchMedia instead of window.resize for better performance
   const isXl = useMediaQuery("(min-width: 1280px)");
   const isLg = useMediaQuery("(min-width: 1024px)");
   const isSm = useMediaQuery("(min-width: 640px)");
 
-  // Calculate slidesToShow based on media queries
   const slidesToShow = isXl ? 4 : isLg ? 3 : isSm ? 2 : 1;
 
   const visiblePrompts = useMemo(() => {
@@ -61,20 +60,30 @@ export function DiscoverFeatured({ featuredPrompts }: DiscoverFeaturedProps) {
 
   return (
     <div className="relative">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
         {visiblePrompts.map((prompt) => (
-          <DiscoverCard key={prompt.id} discoverPrompt={prompt} featured />
+          <DiscoverCard key={prompt.id} discoverPrompt={prompt} featured author={authorsById?.[prompt.user_id]} />
         ))}
       </div>
 
       {featuredPrompts.length > slidesToShow && (
-        <div className="absolute inset-y-0 left-0 right-0 flex items-center justify-between pointer-events-none">
-          <Button variant="ghost" className="h-10 w-10 rounded-full bg-white shadow-md border border-gray-100 pointer-events-auto" onClick={prevSlide}>
-            <ChevronLeft className="h-6 w-6" />
+        <div className="flex items-center justify-end gap-2 mt-4">
+          <Button
+            variant="outline"
+            size="icon"
+            className="h-9 w-9 rounded-md bg-white border-zinc-200 text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950"
+            onClick={prevSlide}
+          >
+            <ChevronLeft className="h-4 w-4" />
             <span className="sr-only">Previous</span>
           </Button>
-          <Button variant="ghost" className="h-10 w-10 rounded-full bg-white shadow-md border border-gray-100 pointer-events-auto" onClick={nextSlide}>
-            <ChevronRight className="h-6 w-6" />
+          <Button
+            variant="outline"
+            size="icon"
+            className="h-9 w-9 rounded-md bg-white border-zinc-200 text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950"
+            onClick={nextSlide}
+          >
+            <ChevronRight className="h-4 w-4" />
             <span className="sr-only">Next</span>
           </Button>
         </div>
