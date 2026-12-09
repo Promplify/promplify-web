@@ -424,19 +424,19 @@ export default function TemplatePage() {
 
         <div key="template-loaded" className="bg-white border border-zinc-200 rounded-xl overflow-hidden">
           <div className="px-5 sm:px-8 py-6 border-b border-zinc-200 bg-[#FAFAFB]">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-              <div className="space-y-2">
+            <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-4">
+              <div className="space-y-2 min-w-0">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">{templateData.title}</h1>
                   <Badge variant="secondary" className="bg-[#F5F3FF] text-[#4C1D95] border border-[#DDD6FE] font-mono text-xs hover:bg-[#F5F3FF]">
                     v1.0.0
                   </Badge>
                 </div>
-                {templateData.description && <p className="text-sm text-zinc-600 max-w-3xl leading-relaxed">{templateData.description}</p>}
+                {templateData.description && <p className="text-sm text-zinc-600 max-w-2xl leading-relaxed">{templateData.description}</p>}
               </div>
 
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="inline-flex items-center gap-1.5 text-xs font-mono text-zinc-500 px-2.5 py-1.5 rounded-md border border-zinc-200 bg-white">
+              <div className="flex flex-wrap xl:flex-nowrap items-center gap-2.5 shrink-0">
+                <div className="inline-flex items-center gap-1.5 text-xs font-mono text-zinc-500 px-2.5 py-1.5 rounded-md border border-zinc-200 bg-white whitespace-nowrap">
                   <Eye className="w-3.5 h-3.5" />
                   <span>{viewCount} views</span>
                 </div>
@@ -445,7 +445,11 @@ export default function TemplatePage() {
                   url={window.location.href}
                   description={templateData.description || "A prompt template from Promplify"}
                 />
-                <Button onClick={handleSavePrompt} disabled={isSaving} className="bg-[#2C106A] hover:bg-[#1E0B4B] text-white h-9 px-4">
+                <Button
+                  onClick={handleSavePrompt}
+                  disabled={isSaving}
+                  className="bg-[#2C106A] hover:bg-[#1E0B4B] text-white h-9 px-4 whitespace-nowrap shadow-none"
+                >
                   {isSaving ? "Saving..." : "Save to My Prompts"}
                 </Button>
               </div>

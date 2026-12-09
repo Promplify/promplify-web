@@ -179,24 +179,33 @@ export default function Dashboard() {
         <DashboardHeader />
       </div>
 
-      {/* Main Content */}
-      <div className="flex-1 flex overflow-hidden relative">
-        {/* Mobile Drawer Button */}
+      {/* Mobile Sidebar Bar (avoids overlapping editor toolbar Save button) */}
+      <div className="flex-none md:hidden flex items-center justify-between gap-2 border-b border-zinc-200 bg-[#FAFAFB] px-4 py-2">
         <button
           type="button"
           onClick={() => setShowMobilePromptList(!showMobilePromptList)}
-          className="fixed right-3 top-[72px] z-50 inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#2C106A] px-3 text-xs font-medium text-white shadow-xs transition-colors hover:bg-[#1E0B4B] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#2C106A] focus-visible:ring-offset-2 md:hidden"
+          className="inline-flex h-8 items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 text-xs font-medium text-zinc-800 shadow-2xs transition-colors hover:bg-zinc-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#2C106A]"
           aria-label="Toggle prompt list"
           aria-controls="mobile-prompt-list"
           aria-expanded={showMobilePromptList}
         >
-          {showMobilePromptList ? <X size={16} /> : <Menu size={16} />}
-          <span>{showMobilePromptList ? "Close" : "Prompts"}</span>
+          {showMobilePromptList ? <X size={14} /> : <Menu size={14} />}
+          <span>{showMobilePromptList ? "Close list" : "All Prompts"}</span>
         </button>
+        <button
+          type="button"
+          onClick={handleRequestNewPrompt}
+          className="inline-flex h-8 items-center gap-1 rounded-md bg-[#2C106A] px-2.5 text-xs font-medium text-white hover:bg-[#1E0B4B] transition-colors"
+        >
+          <span>+ New Prompt</span>
+        </button>
+      </div>
 
+      {/* Main Content */}
+      <div className="flex-1 flex overflow-hidden relative">
         {/* Mobile Overlay */}
         {showMobilePromptList && (
-          <div className="fixed inset-x-0 bottom-0 top-16 z-30 bg-zinc-950/30 md:hidden" onClick={() => setShowMobilePromptList(false)} />
+          <div className="fixed inset-x-0 bottom-0 top-[105px] z-30 bg-zinc-950/30 md:hidden" onClick={() => setShowMobilePromptList(false)} />
         )}
 
         {/* Prompt List Sidebar / Mobile Drawer */}
@@ -206,12 +215,12 @@ export default function Dashboard() {
             ${showMobilePromptList ? "translate-x-0" : "-translate-x-full"}
             md:translate-x-0
             fixed md:relative
-            bottom-0 left-0 top-16 md:inset-y-0
+            bottom-0 left-0 top-[105px] md:inset-y-0
             z-40 md:z-0
-            w-[290px] sm:w-[320px]
+            w-[280px] lg:w-[296px]
             border-r border-zinc-200
             transition-transform duration-300 ease-in-out
-            bg-white shrink-0
+            bg-[#FAFAFB] shrink-0
           `}
         >
           <PromptList
@@ -225,7 +234,7 @@ export default function Dashboard() {
         </aside>
 
         {/* Prompt Editor */}
-        <main className="flex-1 overflow-hidden flex">
+        <main className="flex-1 min-w-0 overflow-hidden flex bg-white">
           <PromptEditor
             promptId={selectedPromptId}
             resetKey={editorResetKey}

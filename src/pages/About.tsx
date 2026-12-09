@@ -42,7 +42,7 @@ export default function About() {
             <div className="mb-4 inline-flex items-center rounded-md border border-[#DDD6FE] bg-[#F5F3FF] px-2.5 py-1 text-[13px] font-medium text-[#4C1D95]">
               About Promplify
             </div>
-            <h1 className="max-w-3xl text-3xl leading-[1.15] font-semibold tracking-[-0.03em] text-[#09090B] sm:text-4xl">
+            <h1 className="max-w-4xl text-balance text-3xl leading-[1.15] font-semibold tracking-[-0.03em] text-[#09090B] sm:text-4xl">
               An open-source workspace for repeatable AI prompts.
             </h1>
             <p className="mt-4 max-w-2xl text-[15px] leading-[1.65] text-[#52525B] sm:text-[17px]">
