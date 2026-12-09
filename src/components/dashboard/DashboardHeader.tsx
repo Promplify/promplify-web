@@ -11,13 +11,13 @@ export function DashboardHeader() {
 
   return (
     <header className="sticky top-0 z-50 w-full bg-white/95 backdrop-blur-md border-b border-zinc-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-7 h-16 flex items-center justify-between gap-4">
+      <div className="w-full px-4 sm:px-5 h-14 flex items-center justify-between gap-4">
         <Link to="/" className="inline-flex items-center shrink-0 hover:opacity-90 transition-opacity">
           <Logo />
         </Link>
 
-        <div className="flex items-center gap-3 sm:gap-6">
-          <nav className="flex items-center gap-3 sm:gap-6" aria-label="Workbench navigation">
+        <div className="flex items-center gap-3 sm:gap-5">
+          <nav className="flex items-center gap-3 sm:gap-5" aria-label="Workbench navigation">
             <Link
               to="/"
               className={`text-xs sm:text-sm font-medium transition-colors whitespace-nowrap ${
@@ -62,7 +62,7 @@ export function DashboardHeader() {
             </a>
             <Link
               to="/dashboard"
-              className={`text-xs sm:text-sm font-medium transition-colors whitespace-nowrap px-2.5 py-1.5 rounded-md ${
+              className={`text-xs sm:text-sm font-medium transition-colors whitespace-nowrap px-2.5 py-1 rounded-md ${
                 isActive("/dashboard") ? "bg-[#F5F3FF] text-[#4C1D95] border border-[#DDD6FE]" : "text-zinc-600 hover:text-zinc-950"
               }`}
             >

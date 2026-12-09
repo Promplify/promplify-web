@@ -107,10 +107,20 @@ export default function ApiDocs() {
             {/* Overview */}
             <section className="bg-white border border-zinc-200 rounded-xl p-6 sm:p-8 flex flex-col">
               <h2 className="text-xl font-semibold text-zinc-950 mb-2">Overview</h2>
-              <p className="text-sm sm:text-base text-zinc-600 leading-relaxed">
+              <p className="text-sm sm:text-base text-zinc-600 leading-relaxed mb-4">
                 The Promplify REST API lets your services retrieve stored prompts by UUID and optional semantic version. Update prompt wording in your workspace
                 and pin production callers to a specific release without redeploying application code.
               </p>
+              <dl className="mt-auto grid grid-cols-2 gap-3 rounded-lg border border-zinc-200 bg-[#FAFAFB] p-4 text-xs">
+                <div>
+                  <dt className="font-medium uppercase tracking-wider text-zinc-500">Base URL</dt>
+                  <dd className="mt-1 font-mono text-zinc-900">https://api.promplify.com</dd>
+                </div>
+                <div>
+                  <dt className="font-medium uppercase tracking-wider text-zinc-500">Response Format</dt>
+                  <dd className="mt-1 font-mono text-zinc-900">application/json (UTF-8)</dd>
+                </div>
+              </dl>
             </section>
 
             {/* Authentication */}

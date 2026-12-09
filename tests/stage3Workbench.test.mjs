@@ -105,8 +105,8 @@ test("Settings covers Profile, API Tokens, Import & Export, and Danger Zone with
   assert.match(settingsSource, /<TabsTrigger[\s\S]*?value="danger"[\s\S]*?Danger Zone/);
   assert.match(settingsSource, /deleteOwnAccount/);
   assert.match(settingsSource, /deleteConfirmation\.trim\(\) !== "DELETE"/);
-  // Sticky header uses normal document flow; main avoids legacy fixed-header top-offset hacks or overlap
-  assert.match(settingsSource, /<Navigation \/>\s*<main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-7 pt-8/);
+  // Sticky header uses normal document flow; main avoids legacy fixed-header top-offset hacks and aligns to the max-w-7xl rail
+  assert.match(settingsSource, /<Navigation \/>\s*<main className="flex-1 w-full">[\s\S]*?<div className="max-w-7xl mx-auto px-4 sm:px-7/);
 
   assert.match(profileSource, /<Navigate to="\/settings\?tab=profile" replace \/>/);
 });
@@ -121,6 +121,7 @@ test("ResetPassword verifies recovery via PASSWORD_RECOVERY, getSession(), and e
 
 test("DashboardHeader uses light sticky styling without white wordmark or Product Hunt remnants", () => {
   assert.match(dashboardHeaderSource, /<header className="sticky top-0 z-50 w-full bg-white\/95 backdrop-blur-md border-b border-zinc-200">/);
+  assert.doesNotMatch(dashboardHeaderSource, /max-w-7xl/);
   assert.doesNotMatch(dashboardHeaderSource, /wordmarkClassName="text-white"/);
   assert.doesNotMatch(dashboardHeaderSource, /product\s*hunt|producthunt|bg-black|bg-slate-900|bg-gray-900/i);
 });

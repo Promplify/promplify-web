@@ -303,248 +303,256 @@ export default function Settings() {
       />
       <Navigation />
 
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-7 pt-8 sm:pt-12 pb-16">
-        <div className="mb-6 sm:mb-8">
-          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-950">Account Settings</h1>
-          <p className="text-sm text-zinc-600 mt-1">Manage your public profile, API tokens, JSON backups, and account lifecycle.</p>
+      <main className="flex-1 w-full">
+        <div className="border-b border-zinc-200 bg-[#FAFAFB] py-8 sm:py-10">
+          <div className="max-w-7xl mx-auto px-4 sm:px-7">
+            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-950">Account Settings</h1>
+            <p className="text-sm text-zinc-600 mt-1">Manage your public profile, API tokens, JSON backups, and account lifecycle.</p>
+          </div>
         </div>
 
-        <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">
-          <TabsList className="w-full justify-start overflow-x-auto h-auto p-1 bg-zinc-100 border border-zinc-200 rounded-lg gap-1">
-            <TabsTrigger
-              value="profile"
-              className="gap-1.5 px-3 py-2 text-xs sm:text-sm data-[state=active]:bg-white data-[state=active]:text-zinc-950 data-[state=active]:shadow-xs"
-            >
-              <User className="h-3.5 w-3.5" />
-              Profile
-            </TabsTrigger>
-            <TabsTrigger
-              value="tokens"
-              className="gap-1.5 px-3 py-2 text-xs sm:text-sm data-[state=active]:bg-white data-[state=active]:text-zinc-950 data-[state=active]:shadow-xs"
-            >
-              <KeyRound className="h-3.5 w-3.5" />
-              API Tokens
-            </TabsTrigger>
-            <TabsTrigger
-              value="import-export"
-              className="gap-1.5 px-3 py-2 text-xs sm:text-sm data-[state=active]:bg-white data-[state=active]:text-zinc-950 data-[state=active]:shadow-xs"
-            >
-              <Download className="h-3.5 w-3.5" />
-              Import &amp; Export
-            </TabsTrigger>
-            <TabsTrigger
-              value="danger"
-              className="gap-1.5 px-3 py-2 text-xs sm:text-sm data-[state=active]:bg-white data-[state=active]:text-red-700 data-[state=active]:shadow-xs"
-            >
-              <AlertTriangle className="h-3.5 w-3.5" />
-              Danger Zone
-            </TabsTrigger>
-          </TabsList>
+        <div className="max-w-7xl mx-auto px-4 sm:px-7 py-8 sm:py-10">
+          <Tabs value={activeTab} onValueChange={handleTabChange} className="grid grid-cols-1 lg:grid-cols-[224px_1fr] gap-6 lg:gap-10 items-start">
+            <TabsList className="w-full lg:w-auto h-auto p-1 lg:p-0 bg-zinc-100 lg:bg-transparent border border-zinc-200 lg:border-0 rounded-lg flex lg:flex-col justify-start items-stretch overflow-x-auto gap-1">
+              <TabsTrigger
+                value="profile"
+                className="justify-start gap-2 px-3 py-2 text-xs sm:text-sm rounded-md text-zinc-600 hover:text-zinc-950 data-[state=active]:bg-white lg:data-[state=active]:bg-[#F5F3FF] data-[state=active]:text-zinc-950 lg:data-[state=active]:text-[#4C1D95] data-[state=active]:shadow-xs lg:data-[state=active]:shadow-none lg:data-[state=active]:border lg:data-[state=active]:border-[#DDD6FE]"
+              >
+                <User className="h-4 w-4 shrink-0" />
+                Profile
+              </TabsTrigger>
+              <TabsTrigger
+                value="tokens"
+                className="justify-start gap-2 px-3 py-2 text-xs sm:text-sm rounded-md text-zinc-600 hover:text-zinc-950 data-[state=active]:bg-white lg:data-[state=active]:bg-[#F5F3FF] data-[state=active]:text-zinc-950 lg:data-[state=active]:text-[#4C1D95] data-[state=active]:shadow-xs lg:data-[state=active]:shadow-none lg:data-[state=active]:border lg:data-[state=active]:border-[#DDD6FE]"
+              >
+                <KeyRound className="h-4 w-4 shrink-0" />
+                API Tokens
+              </TabsTrigger>
+              <TabsTrigger
+                value="import-export"
+                className="justify-start gap-2 px-3 py-2 text-xs sm:text-sm rounded-md text-zinc-600 hover:text-zinc-950 data-[state=active]:bg-white lg:data-[state=active]:bg-[#F5F3FF] data-[state=active]:text-zinc-950 lg:data-[state=active]:text-[#4C1D95] data-[state=active]:shadow-xs lg:data-[state=active]:shadow-none lg:data-[state=active]:border lg:data-[state=active]:border-[#DDD6FE]"
+              >
+                <Download className="h-4 w-4 shrink-0" />
+                Import &amp; Export
+              </TabsTrigger>
+              <TabsTrigger
+                value="danger"
+                className="justify-start gap-2 px-3 py-2 text-xs sm:text-sm rounded-md text-zinc-600 hover:text-red-700 data-[state=active]:bg-white lg:data-[state=active]:bg-red-50 data-[state=active]:text-red-700 data-[state=active]:shadow-xs lg:data-[state=active]:shadow-none lg:data-[state=active]:border lg:data-[state=active]:border-red-200"
+              >
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                Danger Zone
+              </TabsTrigger>
+            </TabsList>
 
-          {/* Profile Tab */}
-          <TabsContent value="profile" className="mt-0">
-            <div className="bg-white border border-zinc-200 rounded-xl p-6 sm:p-8">
-              <div className="mb-6">
-                <h2 className="text-lg font-semibold text-zinc-950">Profile Information</h2>
-                <p className="text-sm text-zinc-600 mt-1">
-                  Your name, username, and avatar are public while you have a prompt published on Discover. Your website, bio, company, and location are
-                  private.
-                </p>
-              </div>
-
-              <form onSubmit={handleProfileSubmit} className="space-y-5 max-w-xl">
-                <div className="space-y-1.5">
-                  <Label htmlFor="account-email" className="text-sm font-medium text-zinc-800">
-                    Email
-                  </Label>
-                  <Input id="account-email" value={userEmail} disabled className="bg-[#FAFAFB] border-zinc-200 text-zinc-600" />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="full_name" className="text-sm font-medium text-zinc-800">
-                      Full Name
-                    </Label>
-                    <Input
-                      id="full_name"
-                      value={profile.full_name}
-                      onChange={(e) => setProfile({ ...profile, full_name: e.target.value })}
-                      placeholder="Your full name"
-                      className="border-zinc-200 bg-white focus-visible:ring-[#2C106A]"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="username" className="text-sm font-medium text-zinc-800">
-                      Username
-                    </Label>
-                    <Input
-                      id="username"
-                      value={profile.username}
-                      onChange={(e) => setProfile({ ...profile, username: e.target.value })}
-                      placeholder="Your username"
-                      className="border-zinc-200 bg-white focus-visible:ring-[#2C106A]"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="bio" className="text-sm font-medium text-zinc-800">
-                    Bio
-                  </Label>
-                  <Input
-                    id="bio"
-                    value={profile.bio}
-                    onChange={(e) => setProfile({ ...profile, bio: e.target.value })}
-                    placeholder="A short bio about yourself"
-                    className="border-zinc-200 bg-white focus-visible:ring-[#2C106A]"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="company" className="text-sm font-medium text-zinc-800">
-                      Company
-                    </Label>
-                    <Input
-                      id="company"
-                      value={profile.company}
-                      onChange={(e) => setProfile({ ...profile, company: e.target.value })}
-                      placeholder="Your company name"
-                      className="border-zinc-200 bg-white focus-visible:ring-[#2C106A]"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="location" className="text-sm font-medium text-zinc-800">
-                      Location
-                    </Label>
-                    <Input
-                      id="location"
-                      value={profile.location}
-                      onChange={(e) => setProfile({ ...profile, location: e.target.value })}
-                      placeholder="Your location"
-                      className="border-zinc-200 bg-white focus-visible:ring-[#2C106A]"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="website" className="text-sm font-medium text-zinc-800">
-                    Website
-                  </Label>
-                  <Input
-                    id="website"
-                    type="url"
-                    value={profile.website}
-                    onChange={(e) => setProfile({ ...profile, website: e.target.value })}
-                    placeholder="https://your-website.com"
-                    className="border-zinc-200 bg-white focus-visible:ring-[#2C106A]"
-                  />
-                </div>
-
-                <div className="pt-2">
-                  <Button type="submit" disabled={isSavingProfile} className="bg-[#2C106A] hover:bg-[#1E0B4B] text-white shadow-none">
-                    {isSavingProfile ? "Saving..." : "Save Changes"}
-                  </Button>
-                </div>
-              </form>
-            </div>
-          </TabsContent>
-
-          {/* API Tokens Tab */}
-          <TabsContent value="tokens" className="mt-0">
-            <div className="bg-white border border-zinc-200 rounded-xl p-6 sm:p-8">
-              <ApiTokenManager />
-            </div>
-          </TabsContent>
-
-          {/* Import & Export Tab */}
-          <TabsContent value="import-export" className="mt-0">
-            <div className="bg-white border border-zinc-200 rounded-xl p-6 sm:p-8 space-y-6">
-              <div>
-                <h2 className="text-lg font-semibold text-zinc-950">Import &amp; Export</h2>
-                <p className="text-sm text-zinc-600 mt-1">
-                  Download a portable JSON backup of your prompts, categories, and tags, or restore from an earlier Promplify export.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="rounded-xl border border-zinc-200 bg-[#FAFAFB] p-5 flex flex-col justify-between gap-4">
-                  <div>
-                    <h3 className="text-sm font-semibold text-zinc-950">Export Workspace JSON</h3>
-                    <p className="text-xs text-zinc-600 mt-1 leading-relaxed">
-                      Generates a JSON archive containing all your prompts, categories, and tag associations.
+            <div className="min-w-0">
+              {/* Profile Tab */}
+              <TabsContent value="profile" className="mt-0">
+                <div className="bg-white border border-zinc-200 rounded-xl p-6 sm:p-8">
+                  <div className="mb-6 pb-5 border-b border-zinc-100">
+                    <h2 className="text-lg font-semibold text-zinc-950">Profile Information</h2>
+                    <p className="text-sm text-zinc-600 mt-1">
+                      Your name, username, and avatar are public while you have a prompt published on Discover. Your website, bio, company, and location are
+                      private.
                     </p>
                   </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={handleExport}
-                    disabled={isExporting}
-                    className="w-fit border-zinc-200 bg-white text-zinc-900 hover:bg-zinc-50 shadow-none"
-                  >
-                    <Download className="h-4 w-4 mr-2" />
-                    {isExporting ? "Exporting..." : "Download JSON Export"}
-                  </Button>
-                </div>
 
-                <div className="rounded-xl border border-zinc-200 bg-[#FAFAFB] p-5 flex flex-col justify-between gap-4">
+                  <form onSubmit={handleProfileSubmit} className="space-y-5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="account-email" className="text-sm font-medium text-zinc-800">
+                          Email
+                        </Label>
+                        <Input id="account-email" value={userEmail} disabled className="bg-[#FAFAFB] border-zinc-200 text-zinc-600" />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label htmlFor="website" className="text-sm font-medium text-zinc-800">
+                          Website
+                        </Label>
+                        <Input
+                          id="website"
+                          type="url"
+                          value={profile.website}
+                          onChange={(e) => setProfile({ ...profile, website: e.target.value })}
+                          placeholder="https://your-website.com"
+                          className="border-zinc-200 bg-white focus:border-zinc-400"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="full_name" className="text-sm font-medium text-zinc-800">
+                          Full Name
+                        </Label>
+                        <Input
+                          id="full_name"
+                          value={profile.full_name}
+                          onChange={(e) => setProfile({ ...profile, full_name: e.target.value })}
+                          placeholder="Your full name"
+                          className="border-zinc-200 bg-white focus:border-zinc-400"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label htmlFor="username" className="text-sm font-medium text-zinc-800">
+                          Username
+                        </Label>
+                        <Input
+                          id="username"
+                          value={profile.username}
+                          onChange={(e) => setProfile({ ...profile, username: e.target.value })}
+                          placeholder="Your username"
+                          className="border-zinc-200 bg-white focus:border-zinc-400"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="bio" className="text-sm font-medium text-zinc-800">
+                        Bio
+                      </Label>
+                      <Input
+                        id="bio"
+                        value={profile.bio}
+                        onChange={(e) => setProfile({ ...profile, bio: e.target.value })}
+                        placeholder="A short bio about yourself"
+                        className="border-zinc-200 bg-white focus:border-zinc-400"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="company" className="text-sm font-medium text-zinc-800">
+                          Company
+                        </Label>
+                        <Input
+                          id="company"
+                          value={profile.company}
+                          onChange={(e) => setProfile({ ...profile, company: e.target.value })}
+                          placeholder="Your company name"
+                          className="border-zinc-200 bg-white focus:border-zinc-400"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label htmlFor="location" className="text-sm font-medium text-zinc-800">
+                          Location
+                        </Label>
+                        <Input
+                          id="location"
+                          value={profile.location}
+                          onChange={(e) => setProfile({ ...profile, location: e.target.value })}
+                          placeholder="Your location"
+                          className="border-zinc-200 bg-white focus:border-zinc-400"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="pt-2 flex justify-end border-t border-zinc-100">
+                      <Button type="submit" disabled={isSavingProfile} className="bg-[#2C106A] hover:bg-[#1E0B4B] text-white shadow-none">
+                        {isSavingProfile ? "Saving..." : "Save Changes"}
+                      </Button>
+                    </div>
+                  </form>
+                </div>
+              </TabsContent>
+
+              {/* API Tokens Tab */}
+              <TabsContent value="tokens" className="mt-0">
+                <div className="bg-white border border-zinc-200 rounded-xl p-6 sm:p-8">
+                  <ApiTokenManager />
+                </div>
+              </TabsContent>
+
+              {/* Import & Export Tab */}
+              <TabsContent value="import-export" className="mt-0">
+                <div className="bg-white border border-zinc-200 rounded-xl p-6 sm:p-8 space-y-6">
                   <div>
-                    <h3 className="text-sm font-semibold text-zinc-950">Import Workspace JSON</h3>
-                    <p className="text-xs text-zinc-600 mt-1 leading-relaxed">
-                      Imports categories, tags, and prompts from a previously exported Promplify JSON file without overwriting existing prompts.
+                    <h2 className="text-lg font-semibold text-zinc-950">Import &amp; Export</h2>
+                    <p className="text-sm text-zinc-600 mt-1">
+                      Download a portable JSON backup of your prompts, categories, and tags, or restore from an earlier Promplify export.
                     </p>
                   </div>
-                  <div>
-                    <input ref={fileInputRef} onChange={handleImportChange} type="file" accept="application/json,.json" className="hidden" />
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="rounded-xl border border-zinc-200 bg-[#FAFAFB] p-5 flex flex-col justify-between gap-4">
+                      <div>
+                        <h3 className="text-sm font-semibold text-zinc-950">Export Workspace JSON</h3>
+                        <p className="text-xs text-zinc-600 mt-1 leading-relaxed">
+                          Generates a JSON archive containing all your prompts, categories, and tag associations.
+                        </p>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={handleExport}
+                        disabled={isExporting}
+                        className="w-fit border-zinc-200 bg-white text-zinc-900 hover:bg-zinc-50 shadow-none"
+                      >
+                        <Download className="h-4 w-4 mr-2" />
+                        {isExporting ? "Exporting..." : "Download JSON Export"}
+                      </Button>
+                    </div>
+
+                    <div className="rounded-xl border border-zinc-200 bg-[#FAFAFB] p-5 flex flex-col justify-between gap-4">
+                      <div>
+                        <h3 className="text-sm font-semibold text-zinc-950">Import Workspace JSON</h3>
+                        <p className="text-xs text-zinc-600 mt-1 leading-relaxed">
+                          Imports categories, tags, and prompts from a previously exported Promplify JSON file without overwriting existing prompts.
+                        </p>
+                      </div>
+                      <div>
+                        <input ref={fileInputRef} onChange={handleImportChange} type="file" accept="application/json,.json" className="hidden" />
+                        <Button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          disabled={isImporting}
+                          className="w-fit bg-[#2C106A] hover:bg-[#1E0B4B] text-white shadow-none"
+                        >
+                          <Upload className="h-4 w-4 mr-2" />
+                          {isImporting ? "Importing..." : "Select JSON File"}
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </TabsContent>
+
+              {/* Danger Zone Tab */}
+              <TabsContent value="danger" className="mt-0">
+                <div className="bg-white border border-red-200 rounded-xl overflow-hidden">
+                  <div className="px-6 py-4 border-b border-red-200 bg-red-50/70">
+                    <h2 className="text-lg font-semibold text-red-900">Danger Zone</h2>
+                    <p className="text-sm text-red-700 mt-0.5">Irreversible actions affecting your Promplify account and stored prompts.</p>
+                  </div>
+
+                  <div className="p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="space-y-1 max-w-xl">
+                      <h3 className="text-sm font-semibold text-zinc-950">Delete Account</h3>
+                      <p className="text-sm text-zinc-600 leading-relaxed">
+                        Permanently deletes your account, prompts, version history, categories, tags, API tokens, share links, and Discover entries. Export a
+                        JSON backup first if you want to keep a copy.
+                      </p>
+                    </div>
                     <Button
                       type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      disabled={isImporting}
-                      className="w-fit bg-[#2C106A] hover:bg-[#1E0B4B] text-white shadow-none"
+                      variant="destructive"
+                      onClick={() => {
+                        setDeleteConfirmation("");
+                        setShowDeleteModal(true);
+                      }}
+                      className="shrink-0 bg-red-600 hover:bg-red-700 text-white shadow-none"
                     >
-                      <Upload className="h-4 w-4 mr-2" />
-                      {isImporting ? "Importing..." : "Select JSON File"}
+                      <Trash2 className="h-4 w-4 mr-2" />
+                      Delete Account
                     </Button>
                   </div>
                 </div>
-              </div>
+              </TabsContent>
             </div>
-          </TabsContent>
-
-          {/* Danger Zone Tab */}
-          <TabsContent value="danger" className="mt-0">
-            <div className="bg-white border border-red-200 rounded-xl overflow-hidden">
-              <div className="px-6 py-4 border-b border-red-200 bg-red-50/70">
-                <h2 className="text-lg font-semibold text-red-900">Danger Zone</h2>
-                <p className="text-sm text-red-700 mt-0.5">Irreversible actions affecting your Promplify account and stored prompts.</p>
-              </div>
-
-              <div className="p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="space-y-1 max-w-xl">
-                  <h3 className="text-sm font-semibold text-zinc-950">Delete Account</h3>
-                  <p className="text-sm text-zinc-600 leading-relaxed">
-                    Permanently deletes your account, prompts, version history, categories, tags, API tokens, share links, and Discover entries. Export a JSON
-                    backup first if you want to keep a copy.
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  variant="destructive"
-                  onClick={() => {
-                    setDeleteConfirmation("");
-                    setShowDeleteModal(true);
-                  }}
-                  className="shrink-0 bg-red-600 hover:bg-red-700 text-white shadow-none"
-                >
-                  <Trash2 className="h-4 w-4 mr-2" />
-                  Delete Account
-                </Button>
-              </div>
-            </div>
-          </TabsContent>
-        </Tabs>
+          </Tabs>
+        </div>
       </main>
 
       <Footer />

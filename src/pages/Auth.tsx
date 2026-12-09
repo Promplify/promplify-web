@@ -66,8 +66,8 @@ export default function Auth() {
 
       {/* Light navigation header */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-zinc-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-7">
-          <div className="flex items-center justify-between h-16">
+        <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-14">
+          <div className="flex items-center justify-between h-14">
             <Link to="/" className="flex items-center space-x-2 hover:opacity-80 transition-opacity">
               <Logo />
             </Link>

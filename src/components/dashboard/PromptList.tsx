@@ -19,7 +19,7 @@ import { getErrorMessage } from "@/lib/errors";
 import { supabase } from "@/lib/supabase";
 import { createCategory, deleteCategory, getCategories, getPrompts, toggleFavorite } from "@/services/promptService";
 import { Category, Prompt } from "@/types/prompt";
-import { ArrowDownUp, Heart, LayoutGrid, Plus, Search, Settings, Tag as TagIcon, Trash2 } from "lucide-react";
+import { ArrowDownUp, Heart, LayoutGrid, Plus, Search, Settings, Tag as TagIcon, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -399,29 +399,27 @@ export function PromptList({
 
   if (isLoading && localPrompts.length === 0) {
     return (
-      <div className="w-full h-full bg-white flex flex-col">
-        <div className="p-4 border-b border-zinc-200 shrink-0">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <Skeleton className="h-6 w-20 animate-pulse" />
-              <Skeleton className="h-9 w-28 animate-pulse" />
-            </div>
-            <Skeleton className="h-9 w-full animate-pulse" />
-            <Skeleton className="h-9 w-full animate-pulse" />
+      <div className="w-full h-full bg-[#FAFAFB] flex flex-col">
+        <div className="px-3.5 pt-3 pb-2.5 border-b border-zinc-200/80 shrink-0 space-y-2">
+          <div className="flex items-center justify-between">
+            <Skeleton className="h-5 w-20 animate-pulse" />
+            <Skeleton className="h-7 w-16 animate-pulse" />
           </div>
+          <Skeleton className="h-8 w-full animate-pulse" />
+          <Skeleton className="h-8 w-full animate-pulse" />
         </div>
         <div className="p-2">
-          <div className="space-y-2">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="p-3 border border-zinc-100 rounded-lg space-y-2.5">
+          <div className="space-y-1.5">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="p-3 bg-white border border-zinc-200/60 rounded-lg space-y-2">
                 <div className="flex items-center justify-between">
                   <Skeleton className="h-4 w-32 animate-pulse" />
-                  <Skeleton className="h-4 w-4 animate-pulse" />
+                  <Skeleton className="h-3.5 w-3.5 animate-pulse" />
                 </div>
-                <Skeleton className="h-3.5 w-full animate-pulse" />
+                <Skeleton className="h-3 w-full animate-pulse" />
                 <div className="flex items-center justify-between">
-                  <Skeleton className="h-3 w-16 animate-pulse" />
-                  <Skeleton className="h-3 w-16 animate-pulse" />
+                  <Skeleton className="h-3 w-14 animate-pulse" />
+                  <Skeleton className="h-3 w-14 animate-pulse" />
                 </div>
               </div>
             ))}
@@ -434,34 +432,65 @@ export function PromptList({
   const visibleCount = sortedPrompts.filter((p) => p.id !== "new").length;
 
   return (
-    <div className="w-full h-full bg-white flex flex-col">
-      <div className="p-3 sm:p-4 border-b border-zinc-200 shrink-0 space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-zinc-950 tracking-tight">Prompts</h2>
-          <Button size="sm" onClick={handleNewPrompt} className="h-8 bg-[#2C106A] px-3 text-white text-xs font-medium hover:bg-[#1E0B4B] shadow-none">
+    <div className="w-full h-full bg-[#FAFAFB] flex flex-col">
+      <div className="px-3.5 pt-3 pb-2.5 border-b border-zinc-200/80 shrink-0 space-y-2">
+        {/* Title + Count + New Prompt */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <h2 className="text-[13px] font-semibold text-zinc-950 tracking-tight">Prompts</h2>
+            <span className="rounded bg-zinc-200/70 px-1.5 py-0.5 font-mono text-[11px] font-medium text-zinc-600">{visibleCount}</span>
+          </div>
+          <Button
+            size="sm"
+            onClick={handleNewPrompt}
+            className="h-7 rounded-md bg-[#2C106A] px-2.5 text-white text-xs font-medium hover:bg-[#1E0B4B] shadow-none"
+          >
             <Plus className="w-3.5 h-3.5 mr-1" />
-            New Prompt
+            New
           </Button>
         </div>
 
+        {/* Search Input */}
+        <div className="relative group">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-400 group-focus-within:text-zinc-600 transition-colors" size={14} />
+          <Input
+            type="text"
+            placeholder="Search prompts, body, tags..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="h-8 pl-8 pr-7 text-xs border-zinc-200 bg-white placeholder:text-zinc-400 focus:border-zinc-400"
+            aria-label="Search prompts"
+          />
+          {searchTerm && (
+            <button
+              type="button"
+              onClick={() => setSearchTerm("")}
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 cursor-pointer"
+              aria-label="Clear search"
+            >
+              <X size={13} />
+            </button>
+          )}
+        </div>
+
         {/* Category Selector */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <Select value={categoryId || "all"} onValueChange={handleCategoryChange}>
-            <SelectTrigger className="flex-1 h-9 border-zinc-200 bg-white text-zinc-900">
+            <SelectTrigger className="flex-1 h-8 text-xs border-zinc-200 bg-white text-zinc-800 px-2.5">
               <SelectValue placeholder="Select category">
                 {categoryId === null ? (
-                  <div className="flex items-center gap-2">
-                    <LayoutGrid size={14} className="text-zinc-500" />
-                    <span>All Prompts</span>
-                    <span className="ml-auto text-xs text-zinc-500">({totalPromptsCount})</span>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <LayoutGrid size={13} className="text-zinc-400 shrink-0" />
+                    <span className="truncate">All Prompts</span>
+                    <span className="text-[11px] font-mono text-zinc-400">({totalPromptsCount})</span>
                   </div>
                 ) : (
                   (() => {
                     const selectedCategory = categories.find((c) => c.id === categoryId);
                     return selectedCategory ? (
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5 min-w-0">
                         <span className="truncate">{selectedCategory.name}</span>
-                        <span className="ml-auto text-xs text-zinc-500">({selectedCategory.prompt_count || 0})</span>
+                        <span className="text-[11px] font-mono text-zinc-400">({selectedCategory.prompt_count || 0})</span>
                       </div>
                     ) : (
                       "Select category"
@@ -474,17 +503,17 @@ export function PromptList({
               <SelectItem value="all">
                 <div className="flex items-center justify-between w-full gap-2">
                   <div className="flex items-center gap-2">
-                    <LayoutGrid size={14} className="text-zinc-500" />
+                    <LayoutGrid size={13} className="text-zinc-500" />
                     <span>All Prompts</span>
                   </div>
-                  <span className="text-xs text-zinc-500">({totalPromptsCount})</span>
+                  <span className="text-xs font-mono text-zinc-400">({totalPromptsCount})</span>
                 </div>
               </SelectItem>
               {categories.map((category) => (
                 <SelectItem key={category.id} value={category.id}>
                   <div className="flex items-center justify-between w-full gap-2">
                     <span>{category.name}</span>
-                    <span className="text-xs text-zinc-500">({category.prompt_count || 0})</span>
+                    <span className="text-xs font-mono text-zinc-400">({category.prompt_count || 0})</span>
                   </div>
                 </SelectItem>
               ))}
@@ -496,18 +525,18 @@ export function PromptList({
               <Button
                 variant="outline"
                 size="icon"
-                className="h-9 w-9 border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 shadow-none"
+                className="h-8 w-8 shrink-0 border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 hover:text-zinc-950 shadow-none"
                 aria-label="Manage categories"
                 title="Manage categories"
               >
-                <Settings size={15} />
+                <Settings size={14} />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="bg-white border-zinc-200">
               <Dialog open={isAddCategoryOpen} onOpenChange={setIsAddCategoryOpen}>
                 <DialogTrigger asChild>
                   <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="cursor-pointer">
-                    <Plus size={15} className="mr-2" />
+                    <Plus size={14} className="mr-2" />
                     Add Category
                   </DropdownMenuItem>
                 </DialogTrigger>
@@ -528,7 +557,7 @@ export function PromptList({
                         value={newCategoryName}
                         onChange={(e) => setNewCategoryName(e.target.value)}
                         placeholder="Enter category name"
-                        className="border-zinc-200 focus-visible:ring-[#2C106A]"
+                        className="border-zinc-200 focus:border-zinc-400"
                         onKeyDown={(e) => {
                           if (e.key === "Enter") {
                             e.preventDefault();
@@ -556,7 +585,7 @@ export function PromptList({
                     }}
                     className="text-red-600 focus:text-red-700 focus:bg-red-50 cursor-pointer"
                   >
-                    <Trash2 size={15} className="mr-2" />
+                    <Trash2 size={14} className="mr-2" />
                     Delete &ldquo;{categories.find((c) => c.id === categoryId)?.name || "Category"}&rdquo;
                   </DropdownMenuItem>
                 </>
@@ -565,27 +594,14 @@ export function PromptList({
           </DropdownMenu>
         </div>
 
-        {/* Search Input */}
-        <div className="relative group">
-          <Search className="absolute left-2.5 top-2.5 text-zinc-400 group-focus-within:text-[#2C106A] transition-colors" size={16} />
-          <Input
-            type="text"
-            placeholder="Search title, prompt, or tag..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="h-9 pl-8 text-sm border-zinc-200 bg-white focus-visible:ring-[#2C106A]"
-            aria-label="Search prompts"
-          />
-        </div>
-
-        {/* Favorites Toggle & Tag Filter */}
-        <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-lg bg-zinc-100 p-0.5 border border-zinc-200/80" role="group" aria-label="Filter by favorite status">
+        {/* Unified Utility Strip: Favorites + Tag + Sort */}
+        <div className="flex items-center justify-between gap-1.5 pt-0.5">
+          <div className="inline-flex rounded-md bg-zinc-200/60 p-0.5 shrink-0" role="group" aria-label="Filter by favorite status">
             <button
               type="button"
               onClick={() => setShowFavoritesOnly(false)}
-              className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                !showFavoritesOnly ? "bg-white text-zinc-950 shadow-xs" : "text-zinc-600 hover:text-zinc-950"
+              className={`px-2 py-0.5 text-[11px] font-medium rounded-[5px] transition-colors cursor-pointer ${
+                !showFavoritesOnly ? "bg-white text-zinc-950 shadow-2xs" : "text-zinc-600 hover:text-zinc-950"
               }`}
             >
               All
@@ -593,59 +609,56 @@ export function PromptList({
             <button
               type="button"
               onClick={() => setShowFavoritesOnly(true)}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                showFavoritesOnly ? "bg-white text-zinc-950 shadow-xs" : "text-zinc-600 hover:text-zinc-950"
+              className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-[5px] transition-colors cursor-pointer ${
+                showFavoritesOnly ? "bg-white text-zinc-950 shadow-2xs" : "text-zinc-600 hover:text-zinc-950"
               }`}
             >
-              <Heart size={11} className={showFavoritesOnly ? "fill-red-500 text-red-500" : "text-zinc-500"} />
+              <Heart size={10} className={showFavoritesOnly ? "fill-red-500 text-red-500" : "text-zinc-500"} />
               Favorites
             </button>
           </div>
 
-          {availableTagOptions.length > 0 && (
-            <Select value={selectedTagFilter} onValueChange={setSelectedTagFilter}>
-              <SelectTrigger className="h-7 flex-1 text-xs border-zinc-200 bg-white text-zinc-700 px-2" aria-label="Filter by tag">
-                <div className="flex items-center gap-1.5 truncate">
-                  <TagIcon size={12} className="text-zinc-400 shrink-0" />
-                  <SelectValue placeholder="All tags" />
-                </div>
-              </SelectTrigger>
-              <SelectContent className="bg-white border-zinc-200">
-                <SelectItem value="all">All tags</SelectItem>
-                {availableTagOptions.map((tag) => (
-                  <SelectItem key={tag.id} value={tag.id}>
-                    {tag.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        </div>
+          <div className="flex items-center gap-1 min-w-0">
+            {availableTagOptions.length > 0 && (
+              <Select value={selectedTagFilter} onValueChange={setSelectedTagFilter}>
+                <SelectTrigger className="h-6 w-[84px] text-[11px] border-zinc-200 bg-white text-zinc-700 px-1.5" aria-label="Filter by tag">
+                  <div className="flex items-center gap-1 truncate">
+                    <TagIcon size={11} className="text-zinc-400 shrink-0" />
+                    <SelectValue placeholder="Tag" />
+                  </div>
+                </SelectTrigger>
+                <SelectContent className="bg-white border-zinc-200">
+                  <SelectItem value="all">All tags</SelectItem>
+                  {availableTagOptions.map((tag) => (
+                    <SelectItem key={tag.id} value={tag.id}>
+                      {tag.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
 
-        {/* Count & Sort Row */}
-        <div className="flex items-center justify-between text-xs text-zinc-500">
-          <span className="rounded-md bg-zinc-100 px-2 py-0.5 font-medium text-zinc-700">
-            {visibleCount} {visibleCount === 1 ? "prompt" : "prompts"}
-          </span>
-          <button
-            type="button"
-            onClick={() => setSortByDate(!sortByDate)}
-            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-950 cursor-pointer"
-          >
-            <ArrowDownUp size={12} />
-            <span>{sortByDate ? "Newest" : "Oldest"}</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setSortByDate(!sortByDate)}
+              title={sortByDate ? "Sorted by newest first" : "Sorted by oldest first"}
+              className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[11px] font-medium text-zinc-500 transition-colors hover:bg-zinc-200/60 hover:text-zinc-950 cursor-pointer shrink-0"
+            >
+              <ArrowDownUp size={11} />
+              <span>{sortByDate ? "New" : "Old"}</span>
+            </button>
+          </div>
         </div>
       </div>
 
       {/* Prompt Items */}
-      <div className="flex-1 overflow-y-auto">
-        <div className="p-2">
-          <div className="space-y-1.5 pb-4">
+      <div className="flex-1 overflow-y-auto bg-[#F4F4F6]/80">
+        <div className="p-2.5">
+          <div className="space-y-2 pb-4">
             {sortedPrompts.length === 0 && (
-              <div className="rounded-lg border border-dashed border-zinc-200 px-4 py-10 text-center">
-                <p className="text-sm font-medium text-zinc-800">No prompts found</p>
-                <p className="mt-1 text-xs text-zinc-500">Try clearing filters or create a new prompt.</p>
+              <div className="rounded-lg border border-dashed border-zinc-300 bg-white px-4 py-8 text-center">
+                <p className="text-xs font-medium text-zinc-800">No prompts found</p>
+                <p className="mt-1 text-[11px] text-zinc-500">Clear filters or create a new prompt.</p>
               </div>
             )}
             {sortedPrompts.map((prompt) => {
@@ -662,47 +675,56 @@ export function PromptList({
                       if (prompt.id !== "new") onPromptSelect?.(prompt.id);
                     }
                   }}
-                  className={`group relative cursor-pointer rounded-lg border p-3 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[#2C106A] ${
-                    isSelected ? "border-[#DDD6FE] bg-[#F5F3FF]/80" : "border-transparent hover:border-zinc-200 hover:bg-[#FAFAFB]"
+                  className={`group relative cursor-pointer rounded-lg border px-3.5 py-3 transition-all focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[#2C106A] ${
+                    isSelected
+                      ? "border-[#2C106A]/45 bg-white shadow-[0_2px_8px_-2px_rgba(44,16,106,0.12)] ring-1 ring-[#2C106A]/10 before:absolute before:left-0 before:top-2.5 before:bottom-2.5 before:w-[3px] before:rounded-r-full before:bg-[#2C106A]"
+                      : "border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(9,9,11,0.03)] hover:border-zinc-300 hover:shadow-[0_2px_6px_-2px_rgba(9,9,11,0.06)]"
                   }`}
                   onClick={() => (prompt.id !== "new" ? onPromptSelect?.(prompt.id) : null)}
                 >
                   {prompt.id === "new" ? (
-                    <div className="flex items-center justify-between">
-                      <h3 className="font-medium text-sm text-[#4C1D95] truncate italic">New Prompt...</h3>
-                      <span className="text-[11px] font-medium text-[#4C1D95] bg-white border border-[#DDD6FE] px-1.5 py-0.5 rounded">Draft</span>
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-semibold text-[13.5px] text-[#4C1D95] truncate italic">Untitled prompt</h3>
+                      <span className="text-[10.5px] font-medium text-[#4C1D95] bg-[#F5F3FF] border border-[#DDD6FE] px-1.5 py-0.5 rounded">Draft</span>
                     </div>
                   ) : (
                     <>
-                      <div className="flex items-center justify-between gap-2 mb-1">
-                        <h3 className={`font-medium text-sm truncate flex-1 ${isSelected ? "text-zinc-950" : "text-zinc-900"}`}>{prompt.title}</h3>
+                      <div className="flex items-center justify-between gap-2">
+                        <h3
+                          className={`text-[13.5px] leading-snug truncate flex-1 ${isSelected ? "font-semibold text-[#2C106A]" : "font-semibold text-zinc-900"}`}
+                        >
+                          {prompt.title}
+                        </h3>
                         <button
                           type="button"
                           onClick={(e) => handleToggleFavorite(e, prompt.id, prompt.is_favorite)}
-                          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-white hover:text-zinc-700 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#2C106A]"
+                          className={`-mr-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-zinc-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#2C106A] cursor-pointer ${
+                            prompt.is_favorite ? "text-red-500" : "text-zinc-300 group-hover:text-zinc-500 hover:text-zinc-700"
+                          }`}
                           aria-label={prompt.is_favorite ? `Remove ${prompt.title} from favorites` : `Add ${prompt.title} to favorites`}
                         >
-                          <Heart size={14} className={prompt.is_favorite ? "fill-red-500 text-red-500" : ""} />
+                          <Heart size={13} className={prompt.is_favorite ? "fill-red-500 text-red-500" : ""} />
                         </button>
                       </div>
-                      {prompt.description && <p className="text-xs text-zinc-500 truncate mb-2">{prompt.description}</p>}
-                      {prompt.prompt_tags && prompt.prompt_tags.length > 0 && (
-                        <div className="flex flex-wrap gap-1 mb-2">
-                          {prompt.prompt_tags.slice(0, 3).map(({ tags }) => (
-                            <span
-                              key={tags.id}
-                              className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-zinc-100 text-zinc-600 border border-zinc-200/80"
-                            >
-                              {tags.name}
+                      {prompt.description && <p className="mt-1 text-xs text-zinc-500 truncate">{prompt.description}</p>}
+                      <div className="mt-2.5 pt-2 border-t border-zinc-100 flex items-center justify-between gap-2 text-[11px] text-zinc-400">
+                        <div className="flex items-center gap-1 min-w-0 overflow-hidden">
+                          {prompt.prompt_tags && prompt.prompt_tags.length > 0 ? (
+                            prompt.prompt_tags.slice(0, 2).map(({ tags }) => (
+                              <span
+                                key={tags.id}
+                                className="inline-flex items-center truncate max-w-[90px] px-1.5 py-0.5 rounded text-[10.5px] font-medium bg-zinc-100 text-zinc-600 border border-zinc-200/70"
+                              >
+                                {tags.name}
+                              </span>
+                            ))
+                          ) : (
+                            <span className="text-[11px] text-zinc-400">
+                              {new Date(prompt.updated_at || prompt.created_at || Date.now()).toLocaleDateString()}
                             </span>
-                          ))}
+                          )}
                         </div>
-                      )}
-                      <div className="flex items-center justify-between text-[11px] text-zinc-400">
-                        <span>{new Date(prompt.updated_at || prompt.created_at || Date.now()).toLocaleDateString()}</span>
-                        <span className="font-mono">
-                          {prompt.token_count || 0} {prompt.token_count === 1 ? "token" : "tokens"}
-                        </span>
+                        <span className="font-mono text-[11px] text-zinc-500 shrink-0">{prompt.token_count || 0} tok</span>
                       </div>
                     </>
                   )}
