@@ -210,7 +210,7 @@ export default function TemplatePage() {
       <div className="min-h-screen bg-black flex flex-col">
         <SEO title="Loading Template - Promplify" description="Loading a prompt template from Promplify" canonicalPath={`/template/${id}`} />
         <Navigation />
-        <main className="flex-1 w-full max-w-7xl mx-auto py-20 px-4 sm:px-6 lg:px-8">
+        <main className="flex-1 min-h-screen w-full max-w-7xl mx-auto py-20 px-4 sm:px-6 lg:px-8">
           <div className="mb-6 min-h-6 flex items-center">
             <div className="h-5 w-48 bg-white/10 rounded animate-pulse"></div>
           </div>
@@ -261,7 +261,7 @@ export default function TemplatePage() {
           canonicalPath={`/template/${id}`}
         />
         <Navigation />
-        <main className="flex-1 w-full flex items-center justify-center py-32 px-4">
+        <main className="flex-1 min-h-screen w-full flex items-center justify-center py-32 px-4">
           <div key="template-error" className="text-center">
             <h2 className="text-2xl font-semibold text-white mb-2">Template Not Found</h2>
             <p className="text-gray-400 mb-4">{error || "The template you're looking for might have been removed or is no longer accessible."}</p>
@@ -284,7 +284,7 @@ export default function TemplatePage() {
         keywords={`AI prompt, ${templateData.title}, prompt template, AI assistant, prompt engineering`}
       />
       <Navigation />
-      <main className="flex-1 w-full max-w-7xl mx-auto py-20 px-4 sm:px-6 lg:px-8">
+      <main className="flex-1 min-h-screen w-full max-w-7xl mx-auto py-20 px-4 sm:px-6 lg:px-8">
         <div className="mb-6 min-h-6 flex items-center">
           <Breadcrumb>
             <BreadcrumbList>

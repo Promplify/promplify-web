@@ -313,7 +313,7 @@ export default function DiscoverPromptPage() {
       <div className="min-h-screen bg-gray-50 flex flex-col">
         <SEO title="Loading Prompt - Promplify Discover" description="Loading a community shared AI prompt" canonicalPath={`/discover/prompt/${id}`} />
         <Navigation />
-        <main className="flex-1 w-full max-w-7xl mx-auto pt-20 pb-12 px-4 sm:px-6 lg:px-8">
+        <main className="flex-1 min-h-screen w-full max-w-7xl mx-auto pt-20 pb-12 px-4 sm:px-6 lg:px-8">
           <div className="mb-6 min-h-6 flex items-center">
             <div className="h-5 w-48 bg-gray-200 rounded animate-pulse"></div>
           </div>
@@ -365,7 +365,7 @@ export default function DiscoverPromptPage() {
           canonicalPath={`/discover/prompt/${id}`}
         />
         <Navigation />
-        <main className="flex-1 w-full max-w-7xl mx-auto pt-20 pb-12 px-4 sm:px-6 lg:px-8">
+        <main className="flex-1 min-h-screen w-full max-w-7xl mx-auto pt-20 pb-12 px-4 sm:px-6 lg:px-8">
           <div className="mb-6 min-h-6 flex items-center">
             <Breadcrumb>
               <BreadcrumbList>
@@ -424,7 +424,7 @@ export default function DiscoverPromptPage() {
         </div>
       )}
 
-      <main className="flex-1 w-full max-w-7xl mx-auto pt-20 pb-12 px-4 sm:px-6 lg:px-8">
+      <main className="flex-1 min-h-screen w-full max-w-7xl mx-auto pt-20 pb-12 px-4 sm:px-6 lg:px-8">
         <div className="mb-6 min-h-6 flex items-center">
           <Breadcrumb>
             <BreadcrumbList>

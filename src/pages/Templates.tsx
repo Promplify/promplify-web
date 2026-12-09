@@ -9,7 +9,6 @@ import { fetchPublicPromptTemplates, type PublicPromptTemplate } from "@/lib/pub
 import { countTokensExact, estimateTokenCount } from "@/lib/tokenCounter";
 import { ArrowRight, Search, Sparkles, Tag, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useInView } from "react-intersection-observer";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { v4 as uuidv4 } from "uuid";
@@ -31,10 +30,6 @@ export default function Templates() {
   const searchSurfaceRef = useRef<Parameters<typeof trackTemplateSearch>[1]>("search_input");
   const lastTrackedSearchRef = useRef("");
   const navigate = useNavigate();
-  const { ref, inView } = useInView({
-    rootMargin: "800px 0px",
-    threshold: 0,
-  });
 
   const fetchTemplates = useCallback(async (targetPage: number, queryValue: string) => {
     const requestId = ++requestIdRef.current;
@@ -93,11 +88,11 @@ export default function Templates() {
     setSearchQuery(query);
   };
 
-  useEffect(() => {
-    if (inView && hasMore && !loading && templates.length > 0) {
+  const handleLoadMore = () => {
+    if (hasMore && !loading && templates.length > 0) {
       setPage((prev) => prev + 1);
     }
-  }, [inView, hasMore, loading, templates.length]);
+  };
 
   useEffect(() => {
     setPage(0);
@@ -187,7 +182,7 @@ export default function Templates() {
       <div className="flex flex-col min-h-screen bg-linear-to-b from-white to-gray-50">
         <Navigation />
 
-        <main className="flex-1 pt-20 sm:pt-24 pb-12 sm:pb-16">
+        <main className="flex-1 min-h-screen pt-20 sm:pt-24 pb-12 sm:pb-16">
           <div className="container mx-auto px-3 sm:px-4 md:px-6">
             <div className="max-w-4xl mx-auto text-center mb-8">
               <div className="inline-flex items-center gap-2 mb-6 px-4 py-1.5 rounded-full bg-primary/5 text-primary text-sm font-medium border border-primary/10">
@@ -360,22 +355,40 @@ export default function Templates() {
                   </div>
                 </div>
               ))}
+              {loading && page > 0 ? (
+                <div key="templates-load-more-skeleton" className="space-y-3" aria-label="Loading more templates">
+                  {Array.from({ length: 4 }).map((_, idx) => (
+                    <div key={idx} className="min-h-[244px] rounded-lg border border-gray-200 bg-white p-5 animate-pulse">
+                      <div className="flex items-start justify-between gap-4 mb-4">
+                        <div className="flex-1">
+                          <div className="h-6 w-1/3 bg-gray-200 rounded mb-3" />
+                          <div className="flex gap-2.5">
+                            <div className="h-7 w-24 bg-gray-100 rounded-md" />
+                            <div className="h-7 w-28 bg-gray-100 rounded-md" />
+                          </div>
+                        </div>
+                        <div className="h-9 w-32 bg-gray-200 rounded-md shrink-0" />
+                      </div>
+                      <div className="h-28 sm:h-32 w-full bg-gray-100 rounded-md" />
+                    </div>
+                  ))}
+                </div>
+              ) : null}
             </div>
 
-            {/* Reserved pagination status & intersection observer target to prevent footer layout shifts */}
-            <div ref={ref} className="h-24 mt-8 flex items-center justify-center relative">
+            {/* User-triggered pagination prevents unexpected footer layout shifts during scrolling */}
+            <div className="h-24 mt-8 flex items-center justify-center relative">
               {loading && page > 0 ? (
-                <>
-                  <div className="absolute inset-0 flex items-center pointer-events-none">
-                    <div className="w-full border-t border-gray-200" />
+                <div className="relative bg-white px-4 py-2 rounded-full border border-gray-100 shadow-xs">
+                  <div className="flex items-center gap-3 text-sm text-gray-500">
+                    <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                    <span>Loading more templates...</span>
                   </div>
-                  <div className="relative bg-white px-4 py-2 rounded-full border border-gray-100 shadow-xs">
-                    <div className="flex items-center gap-3 text-sm text-gray-500">
-                      <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                      <span>Loading more templates...</span>
-                    </div>
-                  </div>
-                </>
+                </div>
+              ) : hasMore && templates.length > 0 ? (
+                <Button type="button" variant="outline" onClick={handleLoadMore} className="px-6 h-10 bg-white hover:bg-gray-50">
+                  Load More Templates
+                </Button>
               ) : !loading && !hasMore && templates.length > 0 ? (
                 <div className="text-center animate-fade-in">
                   <div className="inline-block px-4 py-2 rounded-full bg-gray-50 border border-gray-100">

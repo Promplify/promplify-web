@@ -125,12 +125,15 @@ test("keeps sitemap concise and includes CollectionPage structured data and rout
 test("prevents CLS across detail pages, discover, infinite scroll, and hero overlays", () => {
   // Detail and share pages pin the footer below the viewport fold and separate loading/loaded keys
   assert.match(templateDetailPage, /min-h-screen bg-black flex flex-col/);
+  assert.match(templateDetailPage, /flex-1 min-h-screen w-full max-w-7xl/);
   assert.match(templateDetailPage, /key="template-loading"/);
   assert.match(templateDetailPage, /key="template-loaded"/);
   assert.match(sharedPromptPage, /min-h-screen bg-black flex flex-col/);
+  assert.match(sharedPromptPage, /flex-1 min-h-screen w-full max-w-7xl/);
   assert.match(sharedPromptPage, /key="share-loading"/);
   assert.match(sharedPromptPage, /key="share-loaded"/);
   assert.match(discoverPromptPage, /min-h-screen bg-gray-50 flex flex-col/);
+  assert.match(discoverPromptPage, /flex-1 min-h-screen w-full max-w-7xl/);
   assert.match(discoverPromptPage, /key="discover-prompt-loading"/);
   assert.match(discoverPromptPage, /key="discover-prompt-loaded"/);
 
@@ -138,10 +141,10 @@ test("prevents CLS across detail pages, discover, infinite scroll, and hero over
   assert.doesNotMatch(discoverPage, /isLoading \|\| featuredPrompts\.length > 0/);
   assert.match(discoverPage, /min-h-screen bg-gray-50 flex flex-col/);
 
-  // Templates prefetches before the footer enters the viewport inside a fixed-height sentinel
-  assert.match(templatesPage, /rootMargin:\s*"800px 0px"/);
-  assert.match(templatesPage, /ref=\{ref\}\s+className="h-24/);
-  assert.match(templatesPage, /inView && hasMore && !loading && templates\.length > 0/);
+  // Templates uses user-initiated pagination with synchronous skeletons to avoid footer CLS
+  assert.doesNotMatch(templatesPage, /useInView/);
+  assert.match(templatesPage, /Load More Templates/);
+  assert.match(templatesPage, /key="templates-load-more-skeleton"/);
 
   // Hero spinner and decorative overlays never intercept pointer clicks
   assert.match(heroTsx, /!productHuntLoaded && !productHuntError[\s\S]*?pointer-events-none/);

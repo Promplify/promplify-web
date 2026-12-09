@@ -56,7 +56,7 @@ const Discover = () => {
         keywords="community prompts, shared prompts, AI prompt library, shared AI prompts, ChatGPT prompts, Claude prompts, prompt discovery"
       />
       <Navigation />
-      <main className="flex-1 pt-12 sm:pt-16 pb-12 sm:pb-16">
+      <main className="flex-1 min-h-screen pt-12 sm:pt-16 pb-12 sm:pb-16">
         <DiscoverHeader />
 
         <section className="container mx-auto px-3 sm:px-4 md:px-6 max-w-7xl mt-8 sm:mt-10">

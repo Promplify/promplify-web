@@ -123,7 +123,7 @@ export default function SharedPromptPage() {
       <div className="min-h-screen bg-black flex flex-col">
         <SEO title="Loading Shared Prompt - Promplify" description="Loading a shared AI prompt from Promplify" canonicalPath={`/share/${token}`} />
         <Navigation />
-        <main className="flex-1 w-full max-w-7xl mx-auto py-20 px-4 sm:px-6 lg:px-8">
+        <main className="flex-1 min-h-screen w-full max-w-7xl mx-auto py-20 px-4 sm:px-6 lg:px-8">
           <div className="mb-8 min-h-6 flex items-center">
             <div className="flex items-center space-x-2 text-gray-400">
               <Link to="/" className="hover:text-white transition-colors">
@@ -162,7 +162,7 @@ export default function SharedPromptPage() {
           canonicalPath={`/share/${token}`}
         />
         <Navigation />
-        <main className="flex-1 w-full max-w-7xl mx-auto py-20 px-4 sm:px-6 lg:px-8">
+        <main className="flex-1 min-h-screen w-full max-w-7xl mx-auto py-20 px-4 sm:px-6 lg:px-8">
           <div className="mb-8 min-h-6 flex items-center">
             <div className="flex items-center space-x-2 text-gray-400">
               <Link to="/" className="hover:text-white transition-colors">
@@ -206,7 +206,7 @@ export default function SharedPromptPage() {
         keywords={`AI prompt, ${promptData.title}, prompt sharing, AI assistant, prompt engineering`}
       />
       <Navigation />
-      <main className="flex-1 w-full max-w-7xl mx-auto py-20 px-4 sm:px-6 lg:px-8">
+      <main className="flex-1 min-h-screen w-full max-w-7xl mx-auto py-20 px-4 sm:px-6 lg:px-8">
         <div className="mb-8 min-h-6 flex items-center">
           <div className="flex items-center space-x-2 text-gray-400">
             <Link to="/" className="hover:text-white transition-colors">
