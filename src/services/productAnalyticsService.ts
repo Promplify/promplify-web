@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import type { UtmMetadata } from "@/lib/utmAttribution";
 
 export type TemplateSaveSource = "templates" | "template_detail";
 
@@ -41,10 +42,11 @@ export const getProductSessionId = (now = Date.now()) => {
   return sessionId;
 };
 
-export const recordProductSession = async () => {
+export const recordProductSession = async (metadata?: UtmMetadata) => {
   const sessionId = getProductSessionId();
   const { error } = await supabase.rpc("record_product_session", {
     p_session_id: sessionId,
+    p_metadata: metadata ?? {},
   });
 
   if (error) throw error;
