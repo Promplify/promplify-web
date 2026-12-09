@@ -14,15 +14,19 @@ This repository has three main parts:
 Static assets are in `public/`. Root config lives in files like `vite.config.ts`, `tailwind.config.ts`, and `eslint.config.js`.
 
 ## Build, Test, and Development Commands
-- `npm install`: install root dependencies (Node `>=20.18.3`).
-- `npm run dev`: start Vite dev server.
-- `npm run build`: production build to `dist/`.
+- `npm ci`: install exact lockfile dependencies (Node `>=22.16.0`, pinned in `.node-version`).
+- `npm run dev`: start Vite dev server on port `8080`.
+- `npm run build`: production build to `dist/` plus static route HTML generation.
 - `npm run build:dev`: development-mode build.
-- `npm run lint` / `npm run lint:fix`: run/fix ESLint.
-- `npm run type-check`: run TypeScript checks without output.
+- `npm run lint` / `npm run lint:fix`: run/fix ESLint (`--max-warnings=0`).
+- `npm run type-check`: run TypeScript checks across `tsconfig.app.json` and `tsconfig.node.json`.
+- `npm run test`: run the Node test suite (`tests/*.test.mjs`).
+- `npm run check`: run `type-check`, `lint`, `test`, and `format:check`.
 - `npm run clean`: remove build cache artifacts.
 
 Worker commands:
+- `cd cloudflare-worker && npm ci`: install Worker dependencies.
+- `cd cloudflare-worker && npm run type-check`: type-check the public API Worker.
 - `cd cloudflare-worker && npm run dev`: run Worker locally.
 - `cd cloudflare-worker && npm run deploy`: deploy Worker.
 
@@ -36,11 +40,10 @@ Worker commands:
 - Use ESLint as the source of truth for style and quality rules.
 
 ## Testing Guidelines
-Inspect current package scripts before selecting validation; older notes described `npm test` as a placeholder.
-- For TypeScript or application behavior changes, run `npm run type-check` and `npm run lint`.
-- Smoke-check affected pages for visible or interaction changes; documentation-only edits need relevant content checks.
-- Expand regression checks for shared behavior, dependencies, or build configuration changes.
-- If adding tests, prefer `*.test.ts` / `*.test.tsx` near the related module.
+- Run `npm run check && npm run build` for application, dependency, or build changes.
+- For database or RLS changes, run `npx supabase db reset`, `npx supabase db lint --local --level warning --fail-on warning`, `node scripts/test-profile-privacy.mjs`, and `node scripts/test-profile-e2e.mjs`.
+- Smoke-check affected pages for visible or interaction changes; documentation-only edits need formatting and link checks.
+- Add or expand automated tests under `tests/*.test.mjs` (or colocated `*.test.ts` / `*.test.tsx`) for behavioral changes.
 
 ## Commit & Pull Request Guidelines
 - Use concise Conventional Commit style: `type(scope): subject`.
