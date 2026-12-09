@@ -310,24 +310,24 @@ export default function DiscoverPromptPage() {
   // Loading state
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50">
+      <div className="min-h-screen bg-gray-50 flex flex-col">
         <SEO title="Loading Prompt - Promplify Discover" description="Loading a community shared AI prompt" canonicalPath={`/discover/prompt/${id}`} />
         <Navigation />
-        <div className="max-w-7xl mx-auto py-20 px-4 sm:px-6 lg:px-8">
-          <div className="mb-6">
-            <div className="h-6 w-48 bg-gray-200 rounded animate-pulse"></div>
+        <main className="flex-1 w-full max-w-7xl mx-auto pt-20 pb-12 px-4 sm:px-6 lg:px-8">
+          <div className="mb-6 min-h-6 flex items-center">
+            <div className="h-5 w-48 bg-gray-200 rounded animate-pulse"></div>
           </div>
-          <div className="bg-white shadow-lg rounded-lg overflow-hidden">
-            <div className="px-8 py-6 border-b border-gray-100">
-              <div className="flex items-center justify-between">
+          <div key="discover-prompt-loading" className="bg-white shadow-lg rounded-lg overflow-hidden">
+            <div className="px-4 sm:px-6 lg:px-8 py-4 sm:py-6 border-b border-gray-100">
+              <div className="flex items-center justify-between gap-4">
                 <div className="space-y-4">
-                  <div className="h-8 w-64 bg-gray-200 rounded animate-pulse"></div>
-                  <div className="h-4 w-96 bg-gray-200 rounded animate-pulse"></div>
+                  <div className="h-8 w-64 max-w-full bg-gray-200 rounded animate-pulse"></div>
+                  <div className="h-4 w-96 max-w-full bg-gray-200 rounded animate-pulse"></div>
                 </div>
-                <div className="h-10 w-32 bg-gray-200 rounded animate-pulse"></div>
+                <div className="h-10 w-32 bg-gray-200 rounded animate-pulse shrink-0"></div>
               </div>
             </div>
-            <div className="px-8 py-6 space-y-6">
+            <div className="px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6">
               <div>
                 <div className="flex items-center justify-between mb-4">
                   <div className="h-5 w-32 bg-gray-200 rounded animate-pulse"></div>
@@ -349,7 +349,7 @@ export default function DiscoverPromptPage() {
               </div>
             </div>
           </div>
-        </div>
+        </main>
         <Footer />
       </div>
     );
@@ -358,15 +358,15 @@ export default function DiscoverPromptPage() {
   // Error state
   if (error || !discoverPrompt || !discoverPrompt.prompt) {
     return (
-      <div className="min-h-screen bg-gray-50">
+      <div className="min-h-screen bg-gray-50 flex flex-col">
         <SEO
           title="Prompt Not Found - Promplify Discover"
           description="The prompt you're looking for might have been removed or is no longer accessible"
           canonicalPath={`/discover/prompt/${id}`}
         />
         <Navigation />
-        <div className="max-w-7xl mx-auto py-20 px-4 sm:px-6 lg:px-8">
-          <div className="mb-6">
+        <main className="flex-1 w-full max-w-7xl mx-auto pt-20 pb-12 px-4 sm:px-6 lg:px-8">
+          <div className="mb-6 min-h-6 flex items-center">
             <Breadcrumb>
               <BreadcrumbList>
                 <BreadcrumbItem>
@@ -395,14 +395,14 @@ export default function DiscoverPromptPage() {
               </BreadcrumbList>
             </Breadcrumb>
           </div>
-          <div className="bg-white shadow-lg rounded-lg overflow-hidden p-8 text-center">
+          <div key="discover-prompt-error" className="bg-white shadow-lg rounded-lg overflow-hidden p-8 text-center">
             <h2 className="text-2xl font-semibold text-gray-900 mb-2">Prompt Not Found</h2>
             <p className="text-gray-500 mb-4">{error || "The prompt you're looking for might have been removed or is no longer accessible."}</p>
             <Button variant="default" onClick={() => navigate("/discover/")}>
               Return to Discover
             </Button>
           </div>
-        </div>
+        </main>
         <Footer />
       </div>
     );
@@ -410,7 +410,7 @@ export default function DiscoverPromptPage() {
 
   // Success state - show the prompt details
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 flex flex-col">
       <SEO title={metaData.title} description={metaData.description} canonicalPath={`/discover/prompt/${id}`} keywords={metaData.keywords} />
       <Navigation />
 
@@ -424,8 +424,8 @@ export default function DiscoverPromptPage() {
         </div>
       )}
 
-      <div className="max-w-7xl mx-auto py-8 sm:py-12 md:py-16 lg:py-20 px-4 sm:px-6 lg:px-8">
-        <div className="mb-4 sm:mb-6">
+      <main className="flex-1 w-full max-w-7xl mx-auto pt-20 pb-12 px-4 sm:px-6 lg:px-8">
+        <div className="mb-6 min-h-6 flex items-center">
           <Breadcrumb>
             <BreadcrumbList>
               <BreadcrumbItem>
@@ -455,7 +455,7 @@ export default function DiscoverPromptPage() {
           </Breadcrumb>
         </div>
 
-        <div className="bg-white shadow-lg rounded-lg overflow-hidden">
+        <div key="discover-prompt-loaded" className="bg-white shadow-lg rounded-lg overflow-hidden">
           {/* Header */}
           <div className="px-4 sm:px-6 lg:px-8 py-4 sm:py-6 border-b border-gray-200">
             <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
@@ -613,7 +613,7 @@ export default function DiscoverPromptPage() {
             )}
           </div>
         </div>
-      </div>
+      </main>
       <Footer />
     </div>
   );

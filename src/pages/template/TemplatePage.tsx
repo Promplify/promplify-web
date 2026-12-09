@@ -207,24 +207,24 @@ export default function TemplatePage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-black">
+      <div className="min-h-screen bg-black flex flex-col">
         <SEO title="Loading Template - Promplify" description="Loading a prompt template from Promplify" canonicalPath={`/template/${id}`} />
         <Navigation />
-        <div className="max-w-7xl mx-auto py-20 px-4 sm:px-6 lg:px-8">
-          <div className="mb-6">
-            <div className="h-6 w-48 bg-white/10 rounded animate-pulse"></div>
+        <main className="flex-1 w-full max-w-7xl mx-auto py-20 px-4 sm:px-6 lg:px-8">
+          <div className="mb-6 min-h-6 flex items-center">
+            <div className="h-5 w-48 bg-white/10 rounded animate-pulse"></div>
           </div>
-          <div className="bg-white/5 backdrop-blur-lg border border-white/10 shadow-2xl rounded-lg overflow-hidden">
-            <div className="px-8 py-6 border-b border-white/10">
-              <div className="flex items-center justify-between">
+          <div key="template-loading" className="bg-white/5 backdrop-blur-lg border border-white/10 shadow-2xl rounded-lg overflow-hidden">
+            <div className="px-4 sm:px-8 py-6 border-b border-white/10">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-4">
-                  <div className="h-8 w-64 bg-white/10 rounded animate-pulse"></div>
-                  <div className="h-4 w-96 bg-white/10 rounded animate-pulse"></div>
+                  <div className="h-8 w-64 max-w-full bg-white/10 rounded animate-pulse"></div>
+                  <div className="h-4 w-96 max-w-full bg-white/10 rounded animate-pulse"></div>
                 </div>
-                <div className="h-10 w-32 bg-white/10 rounded animate-pulse"></div>
+                <div className="h-10 w-32 bg-white/10 rounded animate-pulse shrink-0"></div>
               </div>
             </div>
-            <div className="px-8 py-6 space-y-6">
+            <div className="px-4 sm:px-8 py-6 space-y-6">
               <div>
                 <div className="flex items-center justify-between mb-4">
                   <div className="h-5 w-32 bg-white/10 rounded animate-pulse"></div>
@@ -246,7 +246,7 @@ export default function TemplatePage() {
               </div>
             </div>
           </div>
-        </div>
+        </main>
         <Footer />
       </div>
     );
@@ -254,29 +254,29 @@ export default function TemplatePage() {
 
   if (error || !templateData) {
     return (
-      <div className="min-h-screen bg-black">
+      <div className="min-h-screen bg-black flex flex-col">
         <SEO
           title="Template Not Found - Promplify"
           description="The template you're looking for might have been removed or is no longer accessible"
           canonicalPath={`/template/${id}`}
         />
         <Navigation />
-        <div className="flex items-center justify-center py-32">
-          <div className="text-center">
+        <main className="flex-1 w-full flex items-center justify-center py-32 px-4">
+          <div key="template-error" className="text-center">
             <h2 className="text-2xl font-semibold text-white mb-2">Template Not Found</h2>
             <p className="text-gray-400 mb-4">{error || "The template you're looking for might have been removed or is no longer accessible."}</p>
             <Button variant="outline" onClick={() => (window.location.href = "/")}>
               Return to Homepage
             </Button>
           </div>
-        </div>
+        </main>
         <Footer />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-black">
+    <div className="min-h-screen bg-black flex flex-col">
       <SEO
         title={`${templateData.title} - Promplify`}
         description={templateData.description || "A prompt template from Promplify"}
@@ -284,8 +284,8 @@ export default function TemplatePage() {
         keywords={`AI prompt, ${templateData.title}, prompt template, AI assistant, prompt engineering`}
       />
       <Navigation />
-      <div className="max-w-7xl mx-auto py-20 px-4 sm:px-6 lg:px-8">
-        <div className="mb-6">
+      <main className="flex-1 w-full max-w-7xl mx-auto py-20 px-4 sm:px-6 lg:px-8">
+        <div className="mb-6 min-h-6 flex items-center">
           <Breadcrumb>
             <BreadcrumbList>
               <BreadcrumbItem>
@@ -314,11 +314,11 @@ export default function TemplatePage() {
             </BreadcrumbList>
           </Breadcrumb>
         </div>
-        <div className="bg-white/5 backdrop-blur-lg border border-white/10 shadow-2xl rounded-lg overflow-hidden">
-          <div className="px-8 py-6 border-b border-white/10">
-            <div className="flex items-center justify-between">
+        <div key="template-loaded" className="bg-white/5 backdrop-blur-lg border border-white/10 shadow-2xl rounded-lg overflow-hidden">
+          <div className="px-4 sm:px-8 py-6 border-b border-white/10">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-2">
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <h1 className="text-2xl font-semibold text-white">{templateData.title}</h1>
                   <Badge variant="secondary" className="bg-purple-500/20 text-purple-300 hover:bg-purple-500/30">
                     v1.0.0
@@ -326,7 +326,7 @@ export default function TemplatePage() {
                 </div>
                 {templateData.description && <p className="text-gray-400">{templateData.description}</p>}
               </div>
-              <div className="flex items-center gap-4">
+              <div className="flex flex-wrap items-center gap-3 sm:gap-4">
                 <div className="flex items-center gap-2 text-gray-400">
                   <Eye className="w-4 h-4" />
                   <span>{viewCount}</span>
@@ -343,7 +343,7 @@ export default function TemplatePage() {
             </div>
           </div>
 
-          <div className="px-8 py-6 space-y-6">
+          <div className="px-4 sm:px-8 py-6 space-y-6">
             {templateData.system_prompt && (
               <div>
                 <div className="flex items-center justify-between mb-2">
@@ -374,7 +374,7 @@ export default function TemplatePage() {
             </div>
           </div>
         </div>
-      </div>
+      </main>
       <Footer />
     </div>
   );

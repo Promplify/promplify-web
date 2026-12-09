@@ -21,10 +21,10 @@ export const Hero = () => {
     <div className="relative min-h-[50vh] flex flex-col items-center justify-center text-center px-4 overflow-hidden pt-6">
       {/* Background Effects */}
       <div className="absolute inset-0 bg-linear-to-b from-[#2C106A]/5 to-transparent pointer-events-none" />
-      <div className="absolute inset-0 bg-[url('/grid.svg')] bg-center mask-[linear-gradient(180deg,white,rgba(255,255,255,0))]" />
+      <div className="absolute inset-0 bg-[url('/grid.svg')] bg-center mask-[linear-gradient(180deg,white,rgba(255,255,255,0))] pointer-events-none" />
 
       {/* Floating Elements */}
-      <div className="absolute inset-0 overflow-hidden">
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-20 left-10 w-72 h-72 bg-purple-200 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-blob will-change-transform" />
         <div className="absolute top-40 right-10 w-72 h-72 bg-yellow-200 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-blob animation-delay-2000 will-change-transform" />
         <div className="absolute -bottom-8 left-20 w-72 h-72 bg-pink-200 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-blob animation-delay-4000 will-change-transform" />
@@ -129,7 +129,7 @@ export const Hero = () => {
               </a>
             )}
             {!productHuntLoaded && !productHuntError && (
-              <div className="absolute inset-0 flex items-center justify-center">
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                 <div className="w-5 h-5 border-2 border-[#EA532A] border-t-transparent rounded-full animate-spin" />
               </div>
             )}
@@ -138,8 +138,8 @@ export const Hero = () => {
       </div>
 
       {/* Wave transition */}
-      <div className="absolute bottom-0 left-0 right-0 h-20 bg-linear-to-b from-transparent to-white/80" />
-      <div className="absolute -bottom-17 left-0 right-0 animate-wave">
+      <div className="absolute bottom-0 left-0 right-0 h-20 bg-linear-to-b from-transparent to-white/80 pointer-events-none" />
+      <div className="absolute -bottom-17 left-0 right-0 animate-wave pointer-events-none">
         <svg viewBox="0 0 1440 120" fill="none" xmlns="http://www.w3.org/2000/svg">
           <path
             d="M0 30L60 25C120 20 240 10 360 15C480 20 600 40 720 45C840 50 960 40 1080 35C1200 30 1320 30 1380 30L1440 30V120H1380C1320 120 1200 120 1080 120C960 120 840 120 720 120C600 120 480 120 360 120C240 120 120 120 60 120H0V30Z"

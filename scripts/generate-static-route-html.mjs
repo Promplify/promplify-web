@@ -206,6 +206,7 @@ const routes = [
     outputPath: "api-docs",
     urlPath: "/api-docs/",
     preloadChunkPrefix: "ApiDocs-",
+    darkSurface: true,
     title: "Prompt API Documentation - Promplify",
     heading: "Promplify API documentation",
     description:
@@ -332,15 +333,24 @@ const buildPrerenderedMain = (route) => {
     )
     .join("\n");
 
-  return [
-    `<div id="root">`,
-    `      <main data-seo-prerendered="true" style="max-width:780px;min-height:100vh;box-sizing:border-box;margin:0 auto;padding:88px 20px 48px;font-family:system-ui,-apple-system,sans-serif;line-height:1.65;color:#111827">`,
+  const mainStyle = route.darkSurface
+    ? "min-height:100vh;box-sizing:border-box;padding:88px 20px 48px;font-family:system-ui,-apple-system,sans-serif;line-height:1.65;background:#000;color:#f9fafb"
+    : "max-width:780px;min-height:100vh;box-sizing:border-box;margin:0 auto;padding:88px 20px 48px;font-family:system-ui,-apple-system,sans-serif;line-height:1.65;color:#111827";
+
+  const contentLines = [
     `        <h1>${escapeAttribute(route.heading)}</h1>`,
     `        <p>${escapeAttribute(route.description)}</p>`,
     sectionsHtml,
     `        <nav aria-label="Primary links">`,
     `          <a href="/">Home</a> · <a href="/templates/">AI Prompt Templates</a> · <a href="/discover/">Discover Community Prompts</a> · <a href="/api-docs/">Prompt API Documentation</a> · <a href="/privacy/">Privacy Policy</a> · <a href="/terms/">Terms of Service</a>`,
     `        </nav>`,
+  ].filter(Boolean);
+
+  return [
+    `<div id="root">`,
+    `      <header aria-hidden="true" style="position:fixed;top:0;left:0;right:0;height:64px;background:#000"></header>`,
+    `      <main data-seo-prerendered="true" style="${mainStyle}">`,
+    ...(route.darkSurface ? [`        <article style="max-width:780px;margin:0 auto">`, ...contentLines, `        </article>`] : contentLines),
     `      </main>`,
     `    </div>`,
   ]

@@ -9,6 +9,10 @@ const indexHtml = await readFile(new URL("../index.html", import.meta.url), "utf
 const mainTsx = await readFile(new URL("../src/main.tsx", import.meta.url), "utf8");
 const templatesPage = await readFile(new URL("../src/pages/Templates.tsx", import.meta.url), "utf8");
 const templateDetailPage = await readFile(new URL("../src/pages/template/TemplatePage.tsx", import.meta.url), "utf8");
+const sharedPromptPage = await readFile(new URL("../src/pages/share/SharedPrompt.tsx", import.meta.url), "utf8");
+const discoverPage = await readFile(new URL("../src/pages/Discover.tsx", import.meta.url), "utf8");
+const discoverPromptPage = await readFile(new URL("../src/pages/discover/DiscoverPromptPage.tsx", import.meta.url), "utf8");
+const heroTsx = await readFile(new URL("../src/components/landing/Hero.tsx", import.meta.url), "utf8");
 const navigationTsx = await readFile(new URL("../src/components/landing/Navigation.tsx", import.meta.url), "utf8");
 const userNavTsx = await readFile(new URL("../src/components/landing/UserNav.tsx", import.meta.url), "utf8");
 const sessionTrackingTs = await readFile(new URL("../src/hooks/useProductSessionTracking.ts", import.meta.url), "utf8");
@@ -116,4 +120,29 @@ test("keeps sitemap concise and includes CollectionPage structured data and rout
   assert.match(routeGenerator, /"@type": "CollectionPage"/);
   assert.match(routeGenerator, /"@type": "ItemList"/);
   assert.match(routeGenerator, /preloadChunkPrefix: "Templates-"/);
+});
+
+test("prevents CLS across detail pages, discover, infinite scroll, and hero overlays", () => {
+  // Detail and share pages pin the footer below the viewport fold and separate loading/loaded keys
+  assert.match(templateDetailPage, /min-h-screen bg-black flex flex-col/);
+  assert.match(templateDetailPage, /key="template-loading"/);
+  assert.match(templateDetailPage, /key="template-loaded"/);
+  assert.match(sharedPromptPage, /min-h-screen bg-black flex flex-col/);
+  assert.match(sharedPromptPage, /key="share-loading"/);
+  assert.match(sharedPromptPage, /key="share-loaded"/);
+  assert.match(discoverPromptPage, /min-h-screen bg-gray-50 flex flex-col/);
+  assert.match(discoverPromptPage, /key="discover-prompt-loading"/);
+  assert.match(discoverPromptPage, /key="discover-prompt-loaded"/);
+
+  // Discover does not render a collapsible featured skeleton above Shared Prompt Library
+  assert.doesNotMatch(discoverPage, /isLoading \|\| featuredPrompts\.length > 0/);
+  assert.match(discoverPage, /min-h-screen bg-gray-50 flex flex-col/);
+
+  // Templates prefetches before the footer enters the viewport inside a fixed-height sentinel
+  assert.match(templatesPage, /rootMargin:\s*"800px 0px"/);
+  assert.match(templatesPage, /ref=\{ref\}\s+className="h-24/);
+  assert.match(templatesPage, /inView && hasMore && !loading && templates\.length > 0/);
+
+  // Hero spinner and decorative overlays never intercept pointer clicks
+  assert.match(heroTsx, /!productHuntLoaded && !productHuntError[\s\S]*?pointer-events-none/);
 });

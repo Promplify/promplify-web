@@ -32,8 +32,8 @@ export default function Templates() {
   const lastTrackedSearchRef = useRef("");
   const navigate = useNavigate();
   const { ref, inView } = useInView({
-    threshold: 0.5,
-    delay: 100,
+    rootMargin: "800px 0px",
+    threshold: 0,
   });
 
   const fetchTemplates = useCallback(async (targetPage: number, queryValue: string) => {
@@ -58,6 +58,7 @@ export default function Templates() {
     } catch (error) {
       if (requestId !== requestIdRef.current) return;
       console.error("Error fetching templates:", error);
+      setHasMore(false);
       toast.error("Failed to load templates");
     } finally {
       if (requestId === requestIdRef.current) {
@@ -93,10 +94,10 @@ export default function Templates() {
   };
 
   useEffect(() => {
-    if (inView && hasMore && !loading) {
+    if (inView && hasMore && !loading && templates.length > 0) {
       setPage((prev) => prev + 1);
     }
-  }, [inView, hasMore, loading]);
+  }, [inView, hasMore, loading, templates.length]);
 
   useEffect(() => {
     setPage(0);
@@ -251,9 +252,6 @@ export default function Templates() {
                   )}
                 </div>
               </div>
-              {searchQuery && !loading && templates.length === 0 && (
-                <div className="text-center mt-4 text-sm text-gray-500">No templates found for "{searchQuery}"</div>
-              )}
             </div>
             <div className="max-w-3xl mx-auto mb-8 flex flex-wrap items-center justify-center gap-2">
               {templateQuickFilters.map((filter) => (
@@ -285,7 +283,7 @@ export default function Templates() {
             </div>
             <div className="max-w-6xl mx-auto space-y-3 min-h-[1020px]">
               {loading && page === 0 && templates.length === 0 ? (
-                <div className="space-y-3" aria-label="Loading templates">
+                <div key="templates-skeleton" className="space-y-3" aria-label="Loading templates">
                   {Array.from({ length: 4 }).map((_, idx) => (
                     <div key={idx} className="min-h-[244px] rounded-lg border border-gray-200 bg-white p-5 animate-pulse">
                       <div className="flex items-start justify-between gap-4 mb-4">
@@ -302,6 +300,9 @@ export default function Templates() {
                     </div>
                   ))}
                 </div>
+              ) : null}
+              {!loading && templates.length === 0 && searchQuery ? (
+                <div className="text-center py-12 text-sm text-gray-500">No templates found for "{searchQuery}"</div>
               ) : null}
               {templates.map((template) => (
                 <div
@@ -361,33 +362,29 @@ export default function Templates() {
               ))}
             </div>
 
-            {/* Loading States */}
-            {loading && page > 0 ? (
-              // Loading more (pagination)
-              <div className="flex justify-center my-8 py-4 relative">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-gray-200" />
-                </div>
-                <div className="relative bg-white px-4 py-2 rounded-full border border-gray-100 shadow-xs">
-                  <div className="flex items-center gap-3 text-sm text-gray-500">
-                    <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                    <span>Loading more templates...</span>
+            {/* Reserved pagination status & intersection observer target to prevent footer layout shifts */}
+            <div ref={ref} className="h-24 mt-8 flex items-center justify-center relative">
+              {loading && page > 0 ? (
+                <>
+                  <div className="absolute inset-0 flex items-center pointer-events-none">
+                    <div className="w-full border-t border-gray-200" />
+                  </div>
+                  <div className="relative bg-white px-4 py-2 rounded-full border border-gray-100 shadow-xs">
+                    <div className="flex items-center gap-3 text-sm text-gray-500">
+                      <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                      <span>Loading more templates...</span>
+                    </div>
+                  </div>
+                </>
+              ) : !loading && !hasMore && templates.length > 0 ? (
+                <div className="text-center animate-fade-in">
+                  <div className="inline-block px-4 py-2 rounded-full bg-gray-50 border border-gray-100">
+                    <p className="text-sm font-medium text-gray-600">You've reached the end of the list</p>
+                    <p className="text-xs mt-1 text-gray-400">Check back later for more templates</p>
                   </div>
                 </div>
-              </div>
-            ) : null}
-
-            {!loading && !hasMore && templates.length > 0 && (
-              <div className="text-center my-12 animate-fade-in">
-                <div className="inline-block px-4 py-2 rounded-full bg-gray-50 border border-gray-100">
-                  <p className="text-sm font-medium text-gray-600">You've reached the end of the list</p>
-                  <p className="text-xs mt-1 text-gray-400">Check back later for more templates</p>
-                </div>
-              </div>
-            )}
-
-            {/* Intersection Observer Target */}
-            <div ref={ref} className="h-20" />
+              ) : null}
+            </div>
           </div>
         </main>
 

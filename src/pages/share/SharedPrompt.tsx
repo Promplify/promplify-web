@@ -120,11 +120,11 @@ export default function SharedPromptPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-black">
+      <div className="min-h-screen bg-black flex flex-col">
         <SEO title="Loading Shared Prompt - Promplify" description="Loading a shared AI prompt from Promplify" canonicalPath={`/share/${token}`} />
         <Navigation />
-        <div className="max-w-7xl mx-auto py-20 px-4 sm:px-6 lg:px-8">
-          <div className="mb-8">
+        <main className="flex-1 w-full max-w-7xl mx-auto py-20 px-4 sm:px-6 lg:px-8">
+          <div className="mb-8 min-h-6 flex items-center">
             <div className="flex items-center space-x-2 text-gray-400">
               <Link to="/" className="hover:text-white transition-colors">
                 Home
@@ -133,21 +133,21 @@ export default function SharedPromptPage() {
               <span className="animate-pulse">Loading...</span>
             </div>
           </div>
-          <div className="bg-white/5 backdrop-blur-lg border border-white/10 shadow-2xl rounded-lg overflow-hidden">
-            <div className="px-8 py-6 border-b border-white/10">
+          <div key="share-loading" className="bg-white/5 backdrop-blur-lg border border-white/10 shadow-2xl rounded-lg overflow-hidden">
+            <div className="px-4 sm:px-8 py-6 border-b border-white/10">
               <div className="animate-pulse space-y-4">
-                <div className="h-8 bg-white/10 rounded w-64"></div>
-                <div className="h-4 bg-white/10 rounded w-96"></div>
+                <div className="h-8 bg-white/10 rounded w-64 max-w-full"></div>
+                <div className="h-4 bg-white/10 rounded w-96 max-w-full"></div>
               </div>
             </div>
-            <div className="px-8 py-6 space-y-6">
+            <div className="px-4 sm:px-8 py-6 space-y-6">
               <div className="animate-pulse space-y-4">
                 <div className="h-32 bg-white/10 rounded"></div>
                 <div className="h-32 bg-white/10 rounded"></div>
               </div>
             </div>
           </div>
-        </div>
+        </main>
         <Footer />
       </div>
     );
@@ -155,15 +155,15 @@ export default function SharedPromptPage() {
 
   if (error || !promptData) {
     return (
-      <div className="min-h-screen bg-black">
+      <div className="min-h-screen bg-black flex flex-col">
         <SEO
           title="Prompt Not Found - Promplify"
           description="The shared prompt you're looking for might have been removed or is no longer accessible"
           canonicalPath={`/share/${token}`}
         />
         <Navigation />
-        <div className="max-w-7xl mx-auto py-20 px-4 sm:px-6 lg:px-8">
-          <div className="mb-8">
+        <main className="flex-1 w-full max-w-7xl mx-auto py-20 px-4 sm:px-6 lg:px-8">
+          <div className="mb-8 min-h-6 flex items-center">
             <div className="flex items-center space-x-2 text-gray-400">
               <Link to="/" className="hover:text-white transition-colors">
                 Home
@@ -172,7 +172,7 @@ export default function SharedPromptPage() {
               <span>Error</span>
             </div>
           </div>
-          <div className="bg-white/5 backdrop-blur-lg border border-white/10 shadow-2xl rounded-lg overflow-hidden p-8">
+          <div key="share-error" className="bg-white/5 backdrop-blur-lg border border-white/10 shadow-2xl rounded-lg overflow-hidden p-8">
             <div className="text-center">
               <h2 className="text-2xl font-semibold text-white mb-2">Prompt Not Found</h2>
               <p className="text-gray-400 mb-4">{error || "The prompt you're looking for might have been removed or is no longer accessible."}</p>
@@ -191,14 +191,14 @@ export default function SharedPromptPage() {
               </div>
             </div>
           </div>
-        </div>
+        </main>
         <Footer />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-black">
+    <div className="min-h-screen bg-black flex flex-col">
       <SEO
         title={`${promptData.title} - Promplify`}
         description={promptData.description || "A shared AI prompt from Promplify"}
@@ -206,8 +206,8 @@ export default function SharedPromptPage() {
         keywords={`AI prompt, ${promptData.title}, prompt sharing, AI assistant, prompt engineering`}
       />
       <Navigation />
-      <div className="max-w-7xl mx-auto py-20 px-4 sm:px-6 lg:px-8">
-        <div className="mb-8">
+      <main className="flex-1 w-full max-w-7xl mx-auto py-20 px-4 sm:px-6 lg:px-8">
+        <div className="mb-8 min-h-6 flex items-center">
           <div className="flex items-center space-x-2 text-gray-400">
             <Link to="/" className="hover:text-white transition-colors">
               Home
@@ -216,11 +216,11 @@ export default function SharedPromptPage() {
             <span className="text-white">Shared Prompt</span>
           </div>
         </div>
-        <div className="bg-white/5 backdrop-blur-lg border border-white/10 shadow-2xl rounded-lg overflow-hidden">
-          <div className="px-8 py-6 border-b border-white/10">
-            <div className="flex items-center justify-between">
+        <div key="share-loaded" className="bg-white/5 backdrop-blur-lg border border-white/10 shadow-2xl rounded-lg overflow-hidden">
+          <div className="px-4 sm:px-8 py-6 border-b border-white/10">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-2">
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <h1 className="text-2xl font-semibold text-white">{promptData.title}</h1>
                   <Badge variant="secondary" className="bg-purple-500/20 text-purple-300 hover:bg-purple-500/30">
                     v{promptData.version || "1.0.0"}
@@ -228,7 +228,7 @@ export default function SharedPromptPage() {
                 </div>
                 {promptData.description && <p className="text-gray-400">{promptData.description}</p>}
               </div>
-              <div className="flex items-center gap-4">
+              <div className="flex flex-wrap items-center gap-3 sm:gap-4">
                 <div className="flex items-center gap-2 text-gray-400">
                   <Eye className="w-4 h-4" />
                   <span>{viewCount}</span>
@@ -241,7 +241,7 @@ export default function SharedPromptPage() {
             </div>
           </div>
 
-          <div className="px-8 py-6 space-y-6">
+          <div className="px-4 sm:px-8 py-6 space-y-6">
             {promptData.system_prompt && (
               <div>
                 <div className="flex items-center justify-between mb-2">
@@ -292,7 +292,7 @@ export default function SharedPromptPage() {
             </div>
           </div>
         </div>
-      </div>
+      </main>
       <Footer />
     </div>
   );

@@ -85,7 +85,7 @@ export default function Auth() {
           <div className="absolute inset-0 bg-[#000000]" />
           <div className="relative z-20 flex items-center text-2xl font-medium pt-4">
             <Link to="/">
-              <img src="/logo.svg" alt="Promplify Logo" className="h-12 w-auto mr-3" />
+              <img src="/logo.svg" alt="Promplify Logo" width={92} height={48} className="h-12 w-auto mr-3" />
             </Link>
           </div>
           <div className="relative z-20 mt-6">

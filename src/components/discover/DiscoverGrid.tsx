@@ -88,7 +88,11 @@ export function DiscoverGrid({ prompts, isLoading, currentPage, totalItems, item
 
   if (isLoading) {
     return (
-      <div id="all-prompts" className="px-2 sm:px-4 lg:px-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-7">
+      <div
+        key="discover-grid-loading"
+        id="all-prompts"
+        className="px-2 sm:px-4 lg:px-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-7 min-h-[660px]"
+      >
         {Array.from({ length: 8 }).map((_, index) => (
           <div key={index} className="bg-white rounded-xl shadow-xs border border-gray-100 overflow-hidden flex flex-col min-h-[316px]">
             <div className="h-40 bg-gray-200 animate-pulse" />
@@ -109,7 +113,7 @@ export function DiscoverGrid({ prompts, isLoading, currentPage, totalItems, item
 
   if (prompts.length === 0) {
     return (
-      <div id="all-prompts" className="text-center py-8 sm:py-12 px-4">
+      <div key="discover-grid-empty" id="all-prompts" className="text-center py-8 sm:py-12 px-4 min-h-[660px]">
         <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
           <path
             strokeLinecap="round"
@@ -130,7 +134,7 @@ export function DiscoverGrid({ prompts, isLoading, currentPage, totalItems, item
   }
 
   return (
-    <div>
+    <div key="discover-grid-loaded" className="min-h-[660px]">
       <div id="all-prompts" className="px-2 sm:px-4 lg:px-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-7">
         {prompts.map((prompt) => (
           <DiscoverCard key={prompt.id} discoverPrompt={prompt} />

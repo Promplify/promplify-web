@@ -48,7 +48,7 @@ const Discover = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 flex flex-col">
       <SEO
         canonicalPath="/discover/"
         title="Community Prompts, Shared AI Prompts & Prompt Library - Promplify"
@@ -56,24 +56,8 @@ const Discover = () => {
         keywords="community prompts, shared prompts, AI prompt library, shared AI prompts, ChatGPT prompts, Claude prompts, prompt discovery"
       />
       <Navigation />
-      <main className="pt-12 sm:pt-16 pb-12 sm:pb-16">
+      <main className="flex-1 pt-12 sm:pt-16 pb-12 sm:pb-16">
         <DiscoverHeader />
-
-        {(isLoading || featuredPrompts.length > 0) && (
-          <section className="container mx-auto px-3 sm:px-4 md:px-6 max-w-7xl mt-8 sm:mt-10 min-h-[364px]">
-            <h2 className="text-xl sm:text-2xl font-bold mb-4 sm:mb-6">Featured Community Prompts</h2>
-            {featuredPrompts.length > 0 ? (
-              <DiscoverFeatured featuredPrompts={featuredPrompts} />
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" aria-hidden="true">
-                <div className="h-[316px] rounded-xl bg-gray-200/70 animate-pulse" />
-                <div className="hidden sm:block h-[316px] rounded-xl bg-gray-200/70 animate-pulse" />
-                <div className="hidden lg:block h-[316px] rounded-xl bg-gray-200/70 animate-pulse" />
-                <div className="hidden xl:block h-[316px] rounded-xl bg-gray-200/70 animate-pulse" />
-              </div>
-            )}
-          </section>
-        )}
 
         <section className="container mx-auto px-3 sm:px-4 md:px-6 max-w-7xl mt-8 sm:mt-10">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 sm:gap-0 mb-4 sm:mb-6">
@@ -95,6 +79,13 @@ const Discover = () => {
             onPageChange={handlePageChange}
           />
         </section>
+
+        {featuredPrompts.length > 0 && (
+          <section className="container mx-auto px-3 sm:px-4 md:px-6 max-w-7xl mt-8 sm:mt-10 min-h-[364px]">
+            <h2 className="text-xl sm:text-2xl font-bold mb-4 sm:mb-6">Featured Community Prompts</h2>
+            <DiscoverFeatured featuredPrompts={featuredPrompts} />
+          </section>
+        )}
       </main>
       <Footer />
     </div>
