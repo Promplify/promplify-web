@@ -5,12 +5,26 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getErrorMessage } from "@/lib/errors";
-import { supabase } from "@/lib/supabase";
+import { clearRecoveryLatch, hasRecoveryLatch, supabase } from "@/lib/supabase";
 import { updateMeta } from "@/utils/meta";
-import { ArrowLeft, GitBranch, Layers, Sparkles } from "lucide-react";
+import { AlertCircle, ArrowLeft, GitBranch, Layers, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
+
+const hasRecoveryAmrClaim = (accessToken?: string | null): boolean => {
+  if (!accessToken) return false;
+  try {
+    const parts = accessToken.split(".");
+    if (parts.length < 2) return false;
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=");
+    const payload = JSON.parse(atob(padded)) as { amr?: Array<string | { method?: string }> };
+    return Array.isArray(payload.amr) && payload.amr.some((entry) => entry === "recovery" || (typeof entry === "object" && entry?.method === "recovery"));
+  } catch {
+    return false;
+  }
+};
 
 export default function ResetPassword() {
   const [searchParams] = useSearchParams();
@@ -18,14 +32,126 @@ export default function ResetPassword() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [hasRecoverySession, setHasRecoverySession] = useState(false);
+  const [isCheckingSession, setIsCheckingSession] = useState(false);
+  const [recoveryError, setRecoveryError] = useState<string | null>(null);
   const navigate = useNavigate();
-
-  // Check if there's a reset token
-  const hasResetToken = searchParams.has("token");
 
   useEffect(() => {
     updateMeta("Reset Password | Promplify", "Reset your password to secure your Promplify account.", "password reset, account security, Promplify");
   }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const urlError = hashParams.get("error_description") || hashParams.get("error") || searchParams.get("error_description") || searchParams.get("error");
+    const pkceCode = searchParams.get("code");
+    const hasRecoveryParams =
+      hashParams.get("type") === "recovery" ||
+      hashParams.has("access_token") ||
+      searchParams.get("type") === "recovery" ||
+      Boolean(pkceCode) ||
+      searchParams.has("token");
+    const initialRecoveryIntent = hasRecoveryParams || hasRecoveryLatch();
+
+    if (urlError) {
+      clearRecoveryLatch();
+      setRecoveryError(urlError.replace(/\+/g, " "));
+    }
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active) return;
+
+      if (event === "PASSWORD_RECOVERY") {
+        setHasRecoverySession(true);
+        setRecoveryError(null);
+        setIsCheckingSession(false);
+        return;
+      }
+
+      if (event === "SIGNED_IN" && session && (initialRecoveryIntent || hasRecoveryLatch() || hasRecoveryAmrClaim(session.access_token))) {
+        setHasRecoverySession(true);
+        setRecoveryError(null);
+        setIsCheckingSession(false);
+        return;
+      }
+
+      if (event === "SIGNED_OUT") {
+        clearRecoveryLatch();
+        setHasRecoverySession(false);
+      }
+    });
+
+    const detectRecoverySession = async () => {
+      if (initialRecoveryIntent && !urlError) {
+        setIsCheckingSession(true);
+      }
+
+      try {
+        const {
+          data: { session },
+          error: sessionError,
+        } = await supabase.auth.getSession();
+
+        if (!active) return;
+
+        if (sessionError) {
+          clearRecoveryLatch();
+          setRecoveryError(sessionError.message || "Your password reset link is invalid or has expired.");
+          return;
+        }
+
+        const isRecoverySession = Boolean(session && (initialRecoveryIntent || hasRecoveryLatch() || hasRecoveryAmrClaim(session.access_token)));
+
+        if (isRecoverySession) {
+          setHasRecoverySession(true);
+          setRecoveryError(null);
+          return;
+        }
+
+        if (pkceCode && !session) {
+          const { data: exchangeData, error: exchangeError } = await supabase.auth.exchangeCodeForSession(pkceCode);
+          if (!active) return;
+
+          if (exchangeError) {
+            clearRecoveryLatch();
+            setRecoveryError(exchangeError.message || "Your password reset link is invalid or has expired. Please request a new one.");
+            return;
+          }
+
+          if (exchangeData.session) {
+            setHasRecoverySession(true);
+            setRecoveryError(null);
+            return;
+          }
+        }
+
+        if (initialRecoveryIntent && !urlError) {
+          clearRecoveryLatch();
+          setRecoveryError("Your password reset link is invalid or has expired. Please request a new reset link below.");
+        }
+      } catch (error) {
+        if (active) {
+          clearRecoveryLatch();
+          setRecoveryError(getErrorMessage(error, "Unable to verify password reset link. Please request a new one."));
+        }
+      } finally {
+        if (active) {
+          setIsCheckingSession(false);
+        }
+      }
+    };
+
+    void detectRecoverySession();
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [searchParams]);
 
   const handleSendResetLink = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,6 +170,7 @@ export default function ResetPassword() {
 
       toast.success("Password reset link has been sent to your email");
       setEmail("");
+      setRecoveryError(null);
     } catch (error: unknown) {
       console.error("Error sending reset link:", error);
       toast.error(getErrorMessage(error, "Failed to send reset link"));
@@ -73,6 +200,7 @@ export default function ResetPassword() {
 
       if (error) throw error;
 
+      clearRecoveryLatch();
       toast.success("Password has been reset successfully");
       navigate("/auth");
     } catch (error: unknown) {
@@ -84,14 +212,32 @@ export default function ResetPassword() {
   };
 
   const renderForm = () => {
-    if (!hasResetToken) {
+    if (isCheckingSession) {
+      return (
+        <Card className="p-6 sm:p-8 border border-zinc-200 bg-white shadow-xs rounded-xl">
+          <CardContent className="py-10 flex flex-col items-center justify-center text-center gap-3 px-0">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#2C106A]" />
+            <p className="text-sm text-zinc-600">Verifying recovery session...</p>
+          </CardContent>
+        </Card>
+      );
+    }
+
+    if (!hasRecoverySession) {
       return (
         <Card className="p-6 sm:p-8 border border-zinc-200 bg-white shadow-xs rounded-xl">
           <CardHeader className="space-y-1.5 pb-6 px-0 pt-0">
             <CardTitle className="text-2xl text-center font-semibold tracking-tight text-zinc-950">Reset Password</CardTitle>
             <CardDescription className="text-center text-sm text-zinc-600">Enter your email and we&apos;ll send you a password reset link.</CardDescription>
           </CardHeader>
-          <CardContent className="px-0 pb-0">
+          <CardContent className="px-0 pb-0 space-y-4">
+            {recoveryError && (
+              <div role="alert" className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-800">
+                <AlertCircle className="h-4 w-4 shrink-0 text-red-600 mt-0.5" />
+                <span>{recoveryError}</span>
+              </div>
+            )}
+
             <form onSubmit={handleSendResetLink} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="email" className="text-sm text-zinc-800">
@@ -135,6 +281,7 @@ export default function ResetPassword() {
                 id="password"
                 name="password"
                 type="password"
+                autoComplete="new-password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -150,6 +297,7 @@ export default function ResetPassword() {
                 id="confirm-password"
                 name="confirm-password"
                 type="password"
+                autoComplete="new-password"
                 required
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}

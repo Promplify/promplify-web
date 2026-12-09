@@ -267,6 +267,46 @@ export const createPromptWithCategory = async (prompt: Omit<Prompt, "id" | "crea
   return createPrompt(promptWithValidCategory);
 };
 
+interface OptimizeErrorPayload {
+  error?: string;
+  code?: string;
+  daily_limit?: number;
+  used_count?: number;
+  remaining?: number;
+  reset_at?: string;
+}
+
+class NonRetryableOptimizeError extends Error {
+  status: number;
+  code?: string;
+  resetAt?: string;
+
+  constructor(message: string, status: number, code?: string, resetAt?: string) {
+    super(message);
+    this.name = "NonRetryableOptimizeError";
+    this.status = status;
+    this.code = code;
+    this.resetAt = resetAt;
+  }
+}
+
+const formatOptimizeErrorMessage = (status: number, payload: OptimizeErrorPayload | null): string => {
+  const baseMessage = payload?.error?.trim() || (status === 429 ? "Daily AI Optimize limit reached (20/day)." : `Optimization failed (HTTP ${status}).`);
+  if (status === 429 && payload?.reset_at) {
+    const resetDate = new Date(payload.reset_at);
+    if (!Number.isNaN(resetDate.getTime())) {
+      const formattedReset = resetDate.toLocaleString([], {
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+      return `${baseMessage} Resets at ${formattedReset}.`;
+    }
+  }
+  return baseMessage;
+};
+
 export const optimizeSystemPrompt = async (systemPrompt: string) => {
   const session = await supabase.auth.getSession();
   if (!session.data.session?.user.id) {
@@ -292,7 +332,20 @@ export const optimizeSystemPrompt = async (systemPrompt: string) => {
       });
 
       if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+        let errorPayload: OptimizeErrorPayload | null = null;
+        try {
+          errorPayload = (await response.json()) as OptimizeErrorPayload;
+        } catch {
+          errorPayload = null;
+        }
+
+        const message = formatOptimizeErrorMessage(response.status, errorPayload);
+
+        if (response.status >= 400 && response.status < 500) {
+          throw new NonRetryableOptimizeError(message, response.status, errorPayload?.code, errorPayload?.reset_at);
+        }
+
+        throw new Error(message);
       }
 
       const data = await response.json();
@@ -303,18 +356,28 @@ export const optimizeSystemPrompt = async (systemPrompt: string) => {
 
       return data.optimizedPrompt;
     } catch (error) {
+      if (error instanceof NonRetryableOptimizeError) {
+        throw error;
+      }
+
       retryCount++;
 
       if (retryCount === maxRetries) {
         throw error;
       }
 
-      // Wait before retrying (exponential backoff)
+      // Wait before retrying transient 5xx or network errors (exponential backoff)
       await new Promise((resolve) => setTimeout(resolve, Math.pow(2, retryCount) * 1000));
     }
   }
 
   throw new Error("Failed to optimize system prompt after multiple attempts");
+};
+
+export const deleteOwnAccount = async (): Promise<boolean> => {
+  const { data, error } = await supabase.rpc("delete_own_account");
+  if (error) throw error;
+  return Boolean(data);
 };
 
 export const exportUserData = async (userId: string) => {

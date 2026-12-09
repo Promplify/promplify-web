@@ -1,5 +1,5 @@
-import { Copy } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Check, Copy, KeyRound, Trash2 } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { trackApiTokenCopied, trackApiTokenCreated } from "../lib/analytics";
 import { generateApiToken } from "../lib/api-auth";
@@ -26,29 +26,10 @@ export function ApiTokenManager() {
   const [isLoadingTokens, setIsLoadingTokens] = useState(true);
   const [showTokenDialog, setShowTokenDialog] = useState(false);
   const [newTokenValue, setNewTokenValue] = useState("");
-  const [visibleTokens, setVisibleTokens] = useState<Record<string, boolean>>({});
-
-  const toggleTokenVisibility = (tokenId: string) => {
-    setVisibleTokens((prev) => ({
-      ...prev,
-      [tokenId]: !prev[tokenId],
-    }));
-  };
-
-  const formatToken = (token: string, isVisible: boolean) => {
-    if (!token) return "";
-    if (isVisible) return token;
-    return `${token.slice(0, 8)}...${token.slice(-8)}`;
-  };
-
-  const formatDateTime = (dateString: string | null) => {
-    if (!dateString) return null;
-    const date = new Date(dateString);
-    return date.toLocaleString();
-  };
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    fetchTokens();
+    void fetchTokens();
   }, []);
 
   async function fetchTokens() {
@@ -71,7 +52,8 @@ export function ApiTokenManager() {
     }
   }
 
-  async function handleCreateToken() {
+  async function handleCreateToken(e?: FormEvent) {
+    e?.preventDefault();
     if (!newTokenName.trim()) {
       toast.error("Please enter a token name");
       return;
@@ -84,10 +66,11 @@ export function ApiTokenManager() {
       } = await supabase.auth.getUser();
       if (!user) throw new Error("User not authenticated");
 
-      const { token, error } = await generateApiToken(user.id, newTokenName);
+      const { token, error } = await generateApiToken(user.id, newTokenName.trim());
       if (error) throw new Error(error);
 
       setNewTokenValue(token);
+      setCopied(false);
       setShowTokenDialog(true);
       setNewTokenName("");
       trackApiTokenCreated("settings");
@@ -106,7 +89,7 @@ export function ApiTokenManager() {
 
       if (error) throw error;
       toast.success("API token deleted successfully");
-      fetchTokens();
+      void fetchTokens();
     } catch (error) {
       console.error("Error deleting token:", error);
       toast.error("Failed to delete API token");
@@ -116,6 +99,8 @@ export function ApiTokenManager() {
   async function handleCopyToken() {
     try {
       await navigator.clipboard.writeText(newTokenValue);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
       trackApiTokenCopied("settings");
       toast.success("Token copied to clipboard");
     } catch (error) {
@@ -126,57 +111,65 @@ export function ApiTokenManager() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-4">
-        <h2 className="text-2xl font-bold">API Tokens</h2>
-        <p className="text-muted-foreground">Manage your API tokens for programmatic access to your prompts.</p>
+      <div>
+        <h2 className="text-lg font-semibold text-zinc-950">API Tokens</h2>
+        <p className="text-sm text-zinc-600 mt-1">Manage personal Bearer tokens for programmatic access to your versioned prompts.</p>
       </div>
 
-      <div className="space-y-4">
-        <div className="flex gap-4">
-          <div className="flex-1">
-            <Label htmlFor="tokenName">Token Name</Label>
-            <Input
-              id="tokenName"
-              value={newTokenName}
-              onChange={(e) => setNewTokenName(e.target.value)}
-              placeholder="Enter a name for your token"
-              disabled={isLoading}
-            />
-          </div>
-          <div className="flex items-end">
-            <Button
-              onClick={handleCreateToken}
-              disabled={isLoading}
-              className="bg-primary hover:bg-primary/90 text-white transition-colors shadow-md hover:shadow-lg"
-            >
-              {isLoading ? "Creating..." : "Create Token"}
-            </Button>
-          </div>
+      <form onSubmit={handleCreateToken} className="flex flex-col sm:flex-row gap-3">
+        <div className="flex-1 space-y-1.5">
+          <Label htmlFor="tokenName" className="text-sm font-medium text-zinc-800">
+            Token Name
+          </Label>
+          <Input
+            id="tokenName"
+            value={newTokenName}
+            onChange={(e) => setNewTokenName(e.target.value)}
+            placeholder="e.g., Production CI or Local Script"
+            disabled={isLoading}
+            className="border-zinc-200 bg-white focus-visible:ring-[#2C106A]"
+          />
         </div>
-      </div>
+        <div className="flex items-end">
+          <Button type="submit" disabled={isLoading} className="w-full sm:w-auto bg-[#2C106A] hover:bg-[#1E0B4B] text-white shadow-none">
+            {isLoading ? "Creating..." : "Create Token"}
+          </Button>
+        </div>
+      </form>
 
-      <div className="space-y-4">
-        <h3 className="text-lg font-semibold">Your Tokens</h3>
+      <div className="space-y-3 pt-2 border-t border-zinc-200">
+        <h3 className="text-sm font-semibold text-zinc-900">Your Tokens</h3>
         {isLoadingTokens ? (
-          <div className="space-y-4">
+          <div className="space-y-3">
             <Skeleton className="h-[72px] w-full rounded-lg" />
             <Skeleton className="h-[72px] w-full rounded-lg" />
           </div>
         ) : tokens.length === 0 ? (
-          <p className="text-muted-foreground">No API tokens found.</p>
+          <div className="rounded-lg border border-dashed border-zinc-200 bg-[#FAFAFB] p-6 text-center">
+            <KeyRound className="h-6 w-6 text-zinc-400 mx-auto mb-2" />
+            <p className="text-sm font-medium text-zinc-700">No API tokens yet</p>
+            <p className="text-xs text-zinc-500 mt-1">Create a token above to authenticate REST API requests.</p>
+          </div>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-2.5">
             {tokens.map((token) => (
-              <div key={token.id} className="flex items-center justify-between p-4 border rounded-lg">
-                <div className="space-y-2 flex-1 mr-4">
-                  <h4 className="font-medium">{token.name}</h4>
-                  <div className="text-sm text-muted-foreground space-y-1">
-                    <p>Created: {new Date(token.created_at).toLocaleString()}</p>
-                    {token.last_used_at && <p>Last used: {new Date(token.last_used_at).toLocaleString()}</p>}
-                    {token.expires_at && <p>Expires: {new Date(token.expires_at).toLocaleString()}</p>}
+              <div key={token.id} className="flex items-center justify-between gap-4 p-4 bg-white border border-zinc-200 rounded-lg">
+                <div className="space-y-1 min-w-0">
+                  <h4 className="font-medium text-sm text-zinc-950 truncate">{token.name}</h4>
+                  <div className="text-xs text-zinc-500 flex flex-wrap gap-x-4 gap-y-1">
+                    <span>Created: {new Date(token.created_at).toLocaleString()}</span>
+                    {token.last_used_at && <span>Last used: {new Date(token.last_used_at).toLocaleString()}</span>}
+                    {token.expires_at && <span>Expires: {new Date(token.expires_at).toLocaleString()}</span>}
                   </div>
                 </div>
-                <Button variant="destructive" onClick={() => handleDeleteToken(token.id)} className="shadow-xs hover:shadow-md transition-all">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleDeleteToken(token.id)}
+                  className="border-zinc-200 text-red-600 hover:text-red-700 hover:bg-red-50 hover:border-red-200 shadow-none shrink-0"
+                >
+                  <Trash2 className="h-3.5 w-3.5 mr-1.5" />
                   Delete
                 </Button>
               </div>
@@ -186,20 +179,19 @@ export function ApiTokenManager() {
       </div>
 
       <Dialog open={showTokenDialog} onOpenChange={setShowTokenDialog}>
-        <DialogContent>
+        <DialogContent className="bg-white border-zinc-200 sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>API Token Created</DialogTitle>
-            <DialogDescription>Copy your API token for use in your applications.</DialogDescription>
+            <DialogTitle className="text-zinc-950">API Token Created</DialogTitle>
+            <DialogDescription className="text-zinc-600">
+              Copy this token now and store it securely. For security, it will not be shown again in full.
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="p-4 bg-muted rounded-lg break-all font-mono text-sm">{newTokenValue}</div>
+            <div className="p-4 bg-[#0F1117] border border-[#27272A] text-zinc-100 rounded-lg break-all font-mono text-xs leading-relaxed">{newTokenValue}</div>
             <div className="flex justify-end">
-              <Button
-                onClick={handleCopyToken}
-                className="flex items-center gap-2 bg-primary hover:bg-primary/90 text-white transition-colors shadow-md hover:shadow-lg"
-              >
-                <Copy className="h-4 w-4" />
-                Copy Token
+              <Button type="button" onClick={handleCopyToken} className="flex items-center gap-2 bg-[#2C106A] hover:bg-[#1E0B4B] text-white shadow-none">
+                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                {copied ? "Copied" : "Copy Token"}
               </Button>
             </div>
           </div>

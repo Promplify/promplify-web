@@ -27,7 +27,7 @@ async function signup(label) {
   const signedIn = await request(auth, "/token?grant_type=password", { method: "POST", body: { email, password } });
   assert.equal(signedIn.status, 200, "real GoTrue password login failed");
   assert.ok(signedIn.data.access_token);
-  return { id: signedIn.data.user.id, token: signedIn.data.access_token };
+  return { id: signedIn.data.user.id, token: signedIn.data.access_token, email };
 }
 const a = await signup("a");
 const b = await signup("b");
@@ -166,3 +166,94 @@ assert.equal((await request(rest, "/public_authors?select=*")).data.length, 1);
 assert.equal((await request(rest, `/plaza_prompts?id=eq.${pub.data[0].id}`, { method: "DELETE", token: a.token })).status, 200);
 assert.deepEqual((await request(rest, "/public_authors?select=*")).data, []);
 console.log("PASS: real API four-column authors, private/share-only/spoofed exclusion, write denial, private share RPC and unpublish lifecycle");
+
+const d = await signup("d");
+for (const path of ["/rpc/optimize_prompt_daily_limit", "/rpc/delete_own_account"]) {
+  assert.ok([401, 403].includes((await request(rest, path, { method: "POST" })).status));
+}
+for (const actor of [null, a, d]) {
+  assert.ok([401, 403].includes((await request(rest, "/ai_optimize_usage?select=*", { token: actor?.token })).status));
+  assert.ok(
+    [401, 403].includes(
+      (
+        await request(rest, "/ai_optimize_usage", {
+          method: "POST",
+          token: actor?.token,
+          body: { user_id: d.id, request_count: 0 },
+        })
+      ).status
+    )
+  );
+}
+for (let attempt = 1; attempt <= 20; attempt++) {
+  const quota = await request(rest, "/rpc/optimize_prompt_daily_limit", { method: "POST", token: d.token });
+  assert.equal(quota.status, 200);
+  assert.equal(quota.data.length, 1);
+  assert.equal(quota.data[0].allowed, true);
+  assert.equal(quota.data[0].used_count, attempt);
+  assert.equal(quota.data[0].daily_limit, 20);
+  assert.equal(quota.data[0].remaining, 20 - attempt);
+  assert.ok(Number.isFinite(Date.parse(quota.data[0].reset_at)));
+}
+const blockedQuota = await request(rest, "/rpc/optimize_prompt_daily_limit", { method: "POST", token: d.token });
+assert.equal(blockedQuota.status, 200);
+assert.equal(blockedQuota.data.length, 1);
+assert.equal(blockedQuota.data[0].allowed, false);
+assert.equal(blockedQuota.data[0].used_count, 20);
+assert.equal(blockedQuota.data[0].daily_limit, 20);
+assert.equal(blockedQuota.data[0].remaining, 0);
+
+const dParentCat = await request(rest, "/categories", {
+  method: "POST",
+  token: d.token,
+  body: { user_id: d.id, name: `Parent D ${suffix}` },
+});
+assert.equal(dParentCat.status, 201);
+const dChildCat = await request(rest, "/categories", {
+  method: "POST",
+  token: d.token,
+  body: { user_id: d.id, name: `Child D ${suffix}`, parent_id: dParentCat.data[0].id },
+});
+assert.equal(dChildCat.status, 201);
+const dPrompt = await request(rest, "/prompts", {
+  method: "POST",
+  token: d.token,
+  body: { user_id: d.id, title: "Synthetic D delete prompt", category_id: dChildCat.data[0].id },
+});
+assert.equal(dPrompt.status, 201);
+const dp = dPrompt.data[0].id;
+const dTag = await request(rest, "/tags", {
+  method: "POST",
+  token: d.token,
+  body: { user_id: d.id, name: `synthetic-d-tag-${suffix}` },
+});
+assert.equal(dTag.status, 201);
+assert.equal((await request(rest, "/prompt_tags", { method: "POST", token: d.token, body: { prompt_id: dp, tag_id: dTag.data[0].id } })).status, 201);
+const dShareToken = `synthetic-d-share-${suffix}`;
+assert.equal(
+  (await request(rest, "/prompt_shares", { method: "POST", token: d.token, body: { prompt_id: dp, created_by: d.id, share_token: dShareToken } })).status,
+  201
+);
+const dApiToken = `synthetic-d-api-${suffix}`;
+assert.equal(
+  (await request(rest, "/api_tokens", { method: "POST", token: d.token, body: { user_id: d.id, name: "Synthetic D token", token: dApiToken } })).status,
+  201
+);
+assert.equal((await request(rest, "/plaza_prompts", { method: "POST", token: d.token, body: { user_id: d.id, prompt_id: dp } })).status, 201);
+assert.equal((await request(rest, "/rpc/record_product_session", { method: "POST", token: d.token, body: { p_session_id: randomUUID() } })).status, 200);
+assert.equal((await request(rest, "/public_authors?select=*")).data.length, 1);
+
+const deletedAccount = await request(rest, "/rpc/delete_own_account", { method: "POST", token: d.token });
+assert.equal(deletedAccount.status, 200);
+assert.equal(deletedAccount.data, true);
+assert.deepEqual((await request(rest, "/public_authors?select=*")).data, []);
+assert.deepEqual((await request(rest, "/rpc/get_shared_prompt_by_token", { method: "POST", body: { p_share_token: dShareToken } })).data, []);
+const dTokenAfterDelete = await request(rest, "/rpc/get_prompt_by_api_token", {
+  method: "POST",
+  body: { p_token: dApiToken, p_prompt_id: dp, p_version: null },
+});
+assert.equal(dTokenAfterDelete.status, 200);
+assert.equal(dTokenAfterDelete.data[0].status_code, 401);
+assert.equal((await request(auth, "/token?grant_type=password", { method: "POST", body: { email: d.email, password } })).status, 400);
+assert.equal((await request(rest, `/prompts?id=eq.${ap}`, { token: a.token })).data.length, 1);
+console.log("PASS: AI Optimize daily quota (1..20 allowed, 21 blocked), direct usage table denial, and self-service account deletion");
