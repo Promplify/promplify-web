@@ -5,13 +5,13 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
+import { getErrorMessage } from "@/lib/errors";
 import { supabase } from "@/lib/supabase";
 import { likeDiscoverPrompt, saveDiscoverPromptToMyList, unlikeDiscoverPrompt } from "@/services/plazaService";
 import { getTagsByPromptId } from "@/services/promptService";
 import { DiscoverProfile, DiscoverPrompt, DiscoverPromptRow } from "@/types/discover";
 import { Tag } from "@/types/prompt";
-import { getErrorMessage } from "@/lib/errors";
-import { ArrowUp, ChevronRight, Copy, Save, Share2, ThumbsUp, Trash } from "lucide-react";
+import { ArrowUp, Check, ChevronRight, Copy, Save, Share2, ThumbsUp, Trash } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -22,6 +22,7 @@ export default function DiscoverPromptPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [discoverPrompt, setDiscoverPrompt] = useState<DiscoverPrompt | null>(null);
   const [user, setUser] = useState<DiscoverProfile | null>(null);
@@ -32,24 +33,21 @@ export default function DiscoverPromptPage() {
   const [tags, setTags] = useState<Pick<Tag, "id" | "name">[]>([]);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [metaData, setMetaData] = useState({
-    title: "Prompt Details - Promplify Discover",
+    title: "Prompt Details | Promplify Discover",
     description: "Explore AI prompts shared by the Promplify community",
     keywords: "AI prompt, prompt sharing, ChatGPT prompts, Claude prompts, AI assistant, prompt engineering",
   });
 
-  // Check user session & fetch discover prompt data
   useEffect(() => {
     const fetchData = async () => {
       try {
         setIsLoading(true);
         setError(null);
 
-        // Check if user is logged in
         const { data: sessionData } = await supabase.auth.getSession();
         setIsLoggedIn(!!sessionData.session);
         setCurrentUserId(sessionData.session?.user.id || null);
 
-        // Get discover prompt data
         const { data: promptData, error: promptError } = await supabase
           .from("plaza_prompts")
           .select(
@@ -76,7 +74,6 @@ export default function DiscoverPromptPage() {
           return;
         }
 
-        // Process user likes
         const promptRow = promptData as DiscoverPromptRow;
         const userHasLiked = promptRow.user_has_liked?.some((like) => like.user_id === sessionData.session?.user.id) || false;
 
@@ -89,17 +86,15 @@ export default function DiscoverPromptPage() {
         setLiked(userHasLiked);
         setLikesCount(processedPrompt.likes_count || 0);
 
-        // Fetch tags if not present in the prompt data
         if (promptData.prompt && promptData.prompt.id) {
           try {
             const promptTags = await getTagsByPromptId(promptData.prompt.id);
             setTags(promptTags);
-          } catch (error) {
-            console.error("Error fetching tags:", error);
+          } catch (tagErr) {
+            console.error("Error fetching tags:", tagErr);
           }
         }
 
-        // Fetch user data if available
         if (promptData.user_id) {
           try {
             const { data: profileData } = await supabase
@@ -113,16 +108,16 @@ export default function DiscoverPromptPage() {
             } else {
               setUser({
                 id: promptData.user_id,
-                full_name: "Anonymous User",
+                full_name: "Community contributor",
                 username: "user",
                 avatar_url: "",
               });
             }
-          } catch (error) {
-            console.error("Error fetching user data:", error);
+          } catch (userErr) {
+            console.error("Error fetching user data:", userErr);
             setUser({
               id: promptData.user_id,
-              full_name: "Anonymous User",
+              full_name: "Community contributor",
               username: "user",
               avatar_url: "",
             });
@@ -141,7 +136,6 @@ export default function DiscoverPromptPage() {
     }
   }, [id]);
 
-  // Add scroll listener for back to top button
   useEffect(() => {
     const handleScroll = () => {
       setShowBackToTop(window.scrollY > 400);
@@ -151,10 +145,9 @@ export default function DiscoverPromptPage() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Update metadata for SEO
   useEffect(() => {
     if (discoverPrompt?.prompt) {
-      const title = `${discoverPrompt.prompt.title} - Promplify Discover`;
+      const title = `${discoverPrompt.prompt.title} | Promplify Discover`;
       const description = discoverPrompt.prompt.description || `Explore this "${discoverPrompt.prompt.title}" prompt shared by the Promplify community.`;
       const keywords = `AI prompt, ${discoverPrompt.prompt.title}, prompt sharing, ChatGPT prompts, Claude prompts, AI assistant, prompt engineering, ${tags.map((tag) => tag.name).join(", ")}`;
 
@@ -162,7 +155,6 @@ export default function DiscoverPromptPage() {
     }
   }, [discoverPrompt, tags]);
 
-  // Handle like/unlike
   const handleLike = async () => {
     if (!isLoggedIn) {
       toast.error("Please log in first");
@@ -184,20 +176,18 @@ export default function DiscoverPromptPage() {
         setLiked(true);
         toast.success("Prompt liked");
       }
-    } catch (error) {
-      console.error("Error toggling like:", error);
+    } catch (likeErr) {
+      console.error("Error toggling like:", likeErr);
       toast.error("Operation failed, please try again");
     }
   };
 
-  // Save prompt to my prompts
   const handleSave = async () => {
     if (!discoverPrompt) return;
 
     try {
       setIsSaving(true);
 
-      // Check if user is logged in
       if (!isLoggedIn) {
         toast.error("Please log in first");
         navigate("/auth");
@@ -206,29 +196,36 @@ export default function DiscoverPromptPage() {
 
       await saveDiscoverPromptToMyList(discoverPrompt.id);
       toast.success("Prompt saved to your list");
-    } catch (error) {
-      console.error("Error saving prompt:", error);
+    } catch (saveErr) {
+      console.error("Error saving prompt:", saveErr);
       toast.error("Save failed, please try again");
     } finally {
       setIsSaving(false);
     }
   };
 
-  // Copy prompt to clipboard
   const handleCopy = async () => {
     if (!discoverPrompt?.prompt) return;
 
-    const content = `System Prompt:\n${discoverPrompt.prompt.system_prompt}\n\nUser Prompt:\n${discoverPrompt.prompt.user_prompt}`;
+    const parts = [];
+    if (discoverPrompt.prompt.system_prompt) {
+      parts.push(`System Prompt:\n${discoverPrompt.prompt.system_prompt}`);
+    }
+    if (discoverPrompt.prompt.user_prompt) {
+      parts.push(`User Prompt:\n${discoverPrompt.prompt.user_prompt}`);
+    }
+    const content = parts.join("\n\n") || discoverPrompt.prompt.content || "";
 
     try {
       await navigator.clipboard.writeText(content);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
       toast.success("Prompt copied to clipboard");
-    } catch (err) {
+    } catch {
       toast.error("Failed to copy to clipboard");
     }
   };
 
-  // Handle social sharing
   const handleShare = (platform: string) => {
     if (!discoverPrompt?.prompt) return;
 
@@ -270,20 +267,17 @@ export default function DiscoverPromptPage() {
     }
   };
 
-  // Handle remove from discover
   const handleRemoveFromDiscover = async () => {
     if (!discoverPrompt) return;
 
     try {
       setIsDeleting(true);
 
-      // Check if current user is the one who shared
       if (currentUserId !== discoverPrompt.user_id) {
         toast.error("You can only remove your own shared prompts");
         return;
       }
 
-      // Perform removal
       const { error } = await supabase.from("plaza_prompts").delete().eq("id", discoverPrompt.id);
 
       if (error) {
@@ -292,8 +286,8 @@ export default function DiscoverPromptPage() {
 
       toast.success("Prompt removed from Discover");
       navigate("/discover/");
-    } catch (error) {
-      console.error("Error removing prompt:", error);
+    } catch (removeErr) {
+      console.error("Error removing prompt:", removeErr);
       toast.error("Failed to remove prompt, please try again");
     } finally {
       setIsDeleting(false);
@@ -307,45 +301,39 @@ export default function DiscoverPromptPage() {
     });
   };
 
-  // Loading state
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex flex-col">
-        <SEO title="Loading Prompt - Promplify Discover" description="Loading a community shared AI prompt" canonicalPath={`/discover/prompt/${id}`} />
+      <div className="min-h-screen bg-[#FAFAFB] text-zinc-950 flex flex-col">
+        <SEO title="Loading Prompt | Promplify Discover" description="Loading a community shared AI prompt" canonicalPath={`/discover/prompt/${id}`} />
         <Navigation />
-        <main className="flex-1 min-h-screen w-full max-w-7xl mx-auto pt-20 pb-12 px-4 sm:px-6 lg:px-8">
+        <main className="flex-1 min-h-screen w-full max-w-7xl mx-auto px-4 sm:px-7 py-8 sm:py-12">
           <div className="mb-6 min-h-6 flex items-center">
-            <div className="h-5 w-48 bg-gray-200 rounded animate-pulse"></div>
+            <div className="h-4 w-48 bg-zinc-200 rounded animate-pulse" />
           </div>
-          <div key="discover-prompt-loading" className="bg-white shadow-lg rounded-lg overflow-hidden">
-            <div className="px-4 sm:px-6 lg:px-8 py-4 sm:py-6 border-b border-gray-100">
+          <div key="discover-prompt-loading" className="bg-white border border-zinc-200 rounded-xl overflow-hidden">
+            <div className="px-5 sm:px-8 py-6 border-b border-zinc-200">
               <div className="flex items-center justify-between gap-4">
-                <div className="space-y-4">
-                  <div className="h-8 w-64 max-w-full bg-gray-200 rounded animate-pulse"></div>
-                  <div className="h-4 w-96 max-w-full bg-gray-200 rounded animate-pulse"></div>
+                <div className="space-y-3">
+                  <div className="h-7 w-64 max-w-full bg-zinc-200 rounded animate-pulse" />
+                  <div className="h-4 w-96 max-w-full bg-zinc-100 rounded animate-pulse" />
                 </div>
-                <div className="h-10 w-32 bg-gray-200 rounded animate-pulse shrink-0"></div>
+                <div className="h-9 w-28 bg-zinc-200 rounded-md animate-pulse shrink-0" />
               </div>
             </div>
-            <div className="px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6">
+            <div className="px-5 sm:px-8 py-6 space-y-6">
               <div>
-                <div className="flex items-center justify-between mb-4">
-                  <div className="h-5 w-32 bg-gray-200 rounded animate-pulse"></div>
-                  <div className="h-8 w-24 bg-gray-200 rounded animate-pulse"></div>
+                <div className="flex items-center justify-between mb-3">
+                  <div className="h-5 w-32 bg-zinc-100 rounded animate-pulse" />
+                  <div className="h-6 w-20 bg-zinc-100 rounded animate-pulse" />
                 </div>
-                <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
+                <div className="p-4 bg-[#FAFAFB] rounded-lg border border-zinc-200">
                   <div className="space-y-3">
-                    <div className="h-4 w-full bg-gray-200 rounded animate-pulse"></div>
-                    <div className="h-4 w-3/4 bg-gray-200 rounded animate-pulse"></div>
-                    <div className="h-4 w-5/6 bg-gray-200 rounded animate-pulse"></div>
-                    <div className="h-4 w-2/3 bg-gray-200 rounded animate-pulse"></div>
+                    <div className="h-4 w-full bg-zinc-200/70 rounded animate-pulse" />
+                    <div className="h-4 w-3/4 bg-zinc-200/70 rounded animate-pulse" />
+                    <div className="h-4 w-5/6 bg-zinc-200/70 rounded animate-pulse" />
+                    <div className="h-4 w-2/3 bg-zinc-200/70 rounded animate-pulse" />
                   </div>
                 </div>
-              </div>
-              <div className="flex items-center gap-4 pt-4 border-t border-gray-200">
-                <div className="h-6 w-24 bg-gray-200 rounded animate-pulse"></div>
-                <div className="h-6 w-32 bg-gray-200 rounded animate-pulse"></div>
-                <div className="h-6 w-28 bg-gray-200 rounded animate-pulse"></div>
               </div>
             </div>
           </div>
@@ -355,50 +343,49 @@ export default function DiscoverPromptPage() {
     );
   }
 
-  // Error state
   if (error || !discoverPrompt || !discoverPrompt.prompt) {
     return (
-      <div className="min-h-screen bg-gray-50 flex flex-col">
+      <div className="min-h-screen bg-[#FAFAFB] text-zinc-950 flex flex-col">
         <SEO
-          title="Prompt Not Found - Promplify Discover"
+          title="Prompt Not Found | Promplify Discover"
           description="The prompt you're looking for might have been removed or is no longer accessible"
           canonicalPath={`/discover/prompt/${id}`}
         />
         <Navigation />
-        <main className="flex-1 min-h-screen w-full max-w-7xl mx-auto pt-20 pb-12 px-4 sm:px-6 lg:px-8">
+        <main className="flex-1 min-h-screen w-full max-w-7xl mx-auto px-4 sm:px-7 py-8 sm:py-12">
           <div className="mb-6 min-h-6 flex items-center">
             <Breadcrumb>
               <BreadcrumbList>
                 <BreadcrumbItem>
                   <BreadcrumbLink asChild>
-                    <Link to="/" className="text-gray-500 hover:text-gray-900">
+                    <Link to="/" className="text-zinc-500 hover:text-zinc-950">
                       Home
                     </Link>
                   </BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbItem>
-                  <ChevronRight className="h-4 w-4 text-gray-500" />
+                  <ChevronRight className="h-4 w-4 text-zinc-400" />
                 </BreadcrumbItem>
                 <BreadcrumbItem>
                   <BreadcrumbLink asChild>
-                    <Link to="/discover/" className="text-gray-500 hover:text-gray-900">
+                    <Link to="/discover/" className="text-zinc-500 hover:text-zinc-950">
                       Discover
                     </Link>
                   </BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbItem>
-                  <ChevronRight className="h-4 w-4 text-gray-500" />
+                  <ChevronRight className="h-4 w-4 text-zinc-400" />
                 </BreadcrumbItem>
                 <BreadcrumbItem>
-                  <BreadcrumbPage className="text-gray-900">Error</BreadcrumbPage>
+                  <BreadcrumbPage className="text-zinc-950 font-medium">Not Found</BreadcrumbPage>
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
           </div>
-          <div key="discover-prompt-error" className="bg-white shadow-lg rounded-lg overflow-hidden p-8 text-center">
-            <h2 className="text-2xl font-semibold text-gray-900 mb-2">Prompt Not Found</h2>
-            <p className="text-gray-500 mb-4">{error || "The prompt you're looking for might have been removed or is no longer accessible."}</p>
-            <Button variant="default" onClick={() => navigate("/discover/")}>
+          <div key="discover-prompt-error" className="bg-white border border-zinc-200 rounded-xl p-8 text-center max-w-lg mx-auto mt-8">
+            <h1 className="text-2xl font-semibold text-zinc-950 mb-2">Prompt Not Found</h1>
+            <p className="text-sm text-zinc-600 mb-6">{error || "The prompt you're looking for might have been removed or is no longer accessible."}</p>
+            <Button onClick={() => navigate("/discover/")} className="bg-[#2C106A] hover:bg-[#1E0B4B] text-white">
               Return to Discover
             </Button>
           </div>
@@ -408,205 +395,198 @@ export default function DiscoverPromptPage() {
     );
   }
 
-  // Success state - show the prompt details
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div className="min-h-screen bg-[#FAFAFB] text-zinc-950 flex flex-col">
       <SEO title={metaData.title} description={metaData.description} canonicalPath={`/discover/prompt/${id}`} keywords={metaData.keywords} />
       <Navigation />
 
-      {/* Back to top button */}
       {showBackToTop && (
-        <div className="fixed bottom-8 right-8 z-50">
-          <Button size="icon" className="h-10 w-10 rounded-full shadow-lg bg-gray-800/80 hover:bg-gray-900 text-white" onClick={scrollToTop}>
-            <ArrowUp className="h-5 w-5" />
+        <div className="fixed bottom-8 right-8 z-40">
+          <Button
+            size="icon"
+            variant="outline"
+            className="h-10 w-10 rounded-full border-zinc-200 bg-white shadow-sm hover:bg-zinc-50 text-zinc-800"
+            onClick={scrollToTop}
+          >
+            <ArrowUp className="h-4 w-4" />
             <span className="sr-only">Back to top</span>
           </Button>
         </div>
       )}
 
-      <main className="flex-1 min-h-screen w-full max-w-7xl mx-auto pt-20 pb-12 px-4 sm:px-6 lg:px-8">
+      <main className="flex-1 min-h-screen w-full max-w-7xl mx-auto px-4 sm:px-7 py-8 sm:py-12">
         <div className="mb-6 min-h-6 flex items-center">
           <Breadcrumb>
             <BreadcrumbList>
               <BreadcrumbItem>
                 <BreadcrumbLink asChild>
-                  <Link to="/" className="text-gray-500 hover:text-gray-900">
+                  <Link to="/" className="text-zinc-500 hover:text-zinc-950">
                     Home
                   </Link>
                 </BreadcrumbLink>
               </BreadcrumbItem>
               <BreadcrumbItem>
-                <ChevronRight className="h-4 w-4 text-gray-500" />
+                <ChevronRight className="h-4 w-4 text-zinc-400" />
               </BreadcrumbItem>
               <BreadcrumbItem>
                 <BreadcrumbLink asChild>
-                  <Link to="/discover/" className="text-gray-500 hover:text-gray-900">
+                  <Link to="/discover/" className="text-zinc-500 hover:text-zinc-950">
                     Discover
                   </Link>
                 </BreadcrumbLink>
               </BreadcrumbItem>
               <BreadcrumbItem>
-                <ChevronRight className="h-4 w-4 text-gray-500" />
+                <ChevronRight className="h-4 w-4 text-zinc-400" />
               </BreadcrumbItem>
               <BreadcrumbItem>
-                <BreadcrumbPage className="text-gray-900 truncate max-w-[150px] sm:max-w-[250px] md:max-w-xs">{discoverPrompt.prompt.title}</BreadcrumbPage>
+                <BreadcrumbPage className="text-zinc-950 font-medium truncate max-w-[180px] sm:max-w-md">{discoverPrompt.prompt.title}</BreadcrumbPage>
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
         </div>
 
-        <div key="discover-prompt-loaded" className="bg-white shadow-lg rounded-lg overflow-hidden">
+        <div key="discover-prompt-loaded" className="bg-white border border-zinc-200 rounded-xl overflow-hidden">
           {/* Header */}
-          <div className="px-4 sm:px-6 lg:px-8 py-4 sm:py-6 border-b border-gray-200">
+          <div className="px-5 sm:px-8 py-6 border-b border-zinc-200">
             <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
               <div className="flex-1">
-                <h1 className="text-xl sm:text-2xl font-bold text-gray-900 mb-2 wrap-break-word">{discoverPrompt.prompt.title}</h1>
-                {discoverPrompt.prompt.description && <p className="text-gray-500 mb-4 text-sm sm:text-base">{discoverPrompt.prompt.description}</p>}
+                <h1 className="text-2xl font-semibold tracking-tight text-zinc-950 mb-2 wrap-break-word">{discoverPrompt.prompt.title}</h1>
+                {discoverPrompt.prompt.description && <p className="text-zinc-600 text-sm sm:text-base max-w-3xl">{discoverPrompt.prompt.description}</p>}
               </div>
 
-              {/* Action buttons group */}
-              <div className="flex flex-wrap gap-2 sm:gap-3 items-center">
+              <div className="flex flex-wrap gap-2 items-center shrink-0">
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={handleLike}
-                  className={`gap-1 sm:gap-1.5 text-xs sm:text-sm ${liked ? "text-blue-500 border-blue-200 bg-blue-50" : ""}`}
+                  className={`gap-1.5 h-9 ${
+                    liked ? "bg-[#F5F3FF] text-[#4C1D95] border-[#DDD6FE] hover:bg-[#EDE9FE]" : "bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50"
+                  }`}
                 >
-                  <ThumbsUp className={`h-3.5 w-3.5 sm:h-4 sm:w-4 ${liked ? "fill-blue-500" : ""}`} />
-                  <span>{likesCount}</span>
+                  <ThumbsUp className={`h-3.5 w-3.5 ${liked ? "fill-[#4C1D95]" : ""}`} />
+                  <span className="font-mono text-xs">{likesCount}</span>
                 </Button>
 
                 {currentUserId !== discoverPrompt.user_id && isLoggedIn && (
                   <Button
                     variant="default"
                     size="sm"
-                    className="gap-1 sm:gap-1.5 bg-primary hover:bg-[#1F0B4C] text-xs sm:text-sm"
+                    className="gap-1.5 h-9 bg-[#2C106A] hover:bg-[#1E0B4B] text-white"
                     onClick={handleSave}
                     disabled={isSaving}
                   >
-                    <Save className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                    <span>{isSaving ? "Saving..." : "Save"}</span>
+                    <Save className="h-3.5 w-3.5" />
+                    <span>{isSaving ? "Saving..." : "Save to Workspace"}</span>
                   </Button>
                 )}
 
-                <Button variant="outline" size="sm" onClick={handleCopy} className="gap-1 sm:gap-1.5 text-xs sm:text-sm">
-                  <Copy className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                  <span>Copy</span>
+                <Button variant="outline" size="sm" onClick={handleCopy} className="gap-1.5 h-9 border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50">
+                  {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                  <span>{copied ? "Copied" : "Copy"}</span>
                 </Button>
 
                 {currentUserId === discoverPrompt.user_id && (
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    className="gap-1 sm:gap-1.5 text-xs sm:text-sm"
-                    onClick={handleRemoveFromDiscover}
-                    disabled={isDeleting}
-                  >
-                    <Trash className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                  <Button variant="destructive" size="sm" className="gap-1.5 h-9" onClick={handleRemoveFromDiscover} disabled={isDeleting}>
+                    <Trash className="h-3.5 w-3.5" />
                     <span>{isDeleting ? "Removing..." : "Remove"}</span>
                   </Button>
                 )}
               </div>
             </div>
 
-            {/* User info, tags and share on one line */}
-            <div className="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-y-4">
-              <div className="flex items-center flex-1 flex-wrap gap-x-3 sm:gap-x-4 gap-y-2">
-                {/* User info */}
-                <div className="flex items-center text-xs sm:text-sm text-gray-500">
-                  <Avatar className="h-6 w-6 sm:h-8 sm:w-8 mr-2">
-                    <AvatarImage src={user?.avatar_url} alt={user?.full_name || user?.username || "Anonymous"} className="object-cover" />
-                    <AvatarFallback className="bg-primary/20 text-white text-xs">
+            {/* Author, tags, and share row */}
+            <div className="mt-5 pt-4 border-t border-zinc-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-y-3">
+              <div className="flex items-center flex-1 flex-wrap gap-x-4 gap-y-2">
+                <div className="flex items-center text-xs sm:text-sm text-zinc-600">
+                  <Avatar className="h-6 w-6 mr-2 border border-zinc-200">
+                    <AvatarImage src={user?.avatar_url || undefined} alt={user?.full_name || user?.username || "Anonymous"} className="object-cover" />
+                    <AvatarFallback className="bg-[#F5F3FF] text-[#4C1D95] text-xs font-medium">
                       {(user?.full_name || user?.username || "A").charAt(0).toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
-                  <span>{user ? user.full_name || user.username || "Anonymous" : "Anonymous"}</span>
+                  <span className="font-medium text-zinc-800">{user ? user.full_name || user.username || "Anonymous" : "Anonymous"}</span>
                 </div>
 
-                {/* Tags */}
-                <div className="flex flex-wrap gap-1.5 sm:gap-2">
+                <div className="flex flex-wrap gap-1.5">
                   {(discoverPrompt.prompt.prompt_tags || tags).length > 0 ? (
                     (discoverPrompt.prompt.prompt_tags || tags).map((tagItem) => {
                       const tag = "tags" in tagItem ? tagItem.tags : tagItem;
                       return (
-                        <Badge key={tag.id} variant="secondary" className="bg-gray-100 text-gray-700 hover:bg-gray-200 text-xs py-0.5">
+                        <Badge key={tag.id} variant="outline" className="bg-[#F5F3FF] text-[#4C1D95] border-[#DDD6FE] text-xs font-medium py-0.5">
                           {tag.name}
                         </Badge>
                       );
                     })
                   ) : (
-                    <Badge variant="secondary" className="bg-gray-100 text-gray-700 text-xs py-0.5">
+                    <Badge variant="outline" className="bg-[#FAFAFB] text-zinc-500 border-zinc-200 text-xs py-0.5">
                       No tags
                     </Badge>
                   )}
                 </div>
               </div>
 
-              {/* Share */}
-              <div className="flex items-center">
-                <span className="text-xs sm:text-sm text-gray-500 mr-1">Share:</span>
-                <div className="flex items-center gap-1.5 sm:gap-2">
-                  <button
-                    onClick={() => handleShare("twitter")}
-                    className="flex items-center justify-center h-6 w-6 sm:h-8 sm:w-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-gray-800"
-                    aria-label="Share on Twitter"
-                  >
-                    <svg viewBox="0 0 24 24" className="h-3 w-3 sm:h-4 sm:w-4 fill-current">
-                      <path d="M16.99 0h3.308l-7.227 8.26 8.502 11.24h-6.657l-5.214-6.817L3.736 19.5H.426l7.73-8.835L0 0h6.826l4.713 6.231L16.99 0Zm-1.161 17.52h1.833L5.83 1.876H3.863L15.829 17.52Z" />
-                    </svg>
-                    <span className="sr-only">Share on X</span>
-                  </button>
-                  <button
-                    onClick={() => handleShare("facebook")}
-                    className="flex items-center justify-center h-6 w-6 sm:h-8 sm:w-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-gray-800"
-                    aria-label="Share on Facebook"
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512" className="h-3 w-3 sm:h-4 sm:w-4 fill-current">
-                      <path d="M279.14 288l14.22-92.66h-88.91v-60.13c0-25.35 12.42-50.06 52.24-50.06h40.42V6.26S260.43 0 225.36 0c-73.22 0-121.08 44.38-121.08 124.72v70.62H22.89V288h81.39v224h100.17V288z" />
-                    </svg>
-                    <span className="sr-only">Share on Facebook</span>
-                  </button>
-                  <button
-                    onClick={() => handleShare("linkedin")}
-                    className="flex items-center justify-center h-6 w-6 sm:h-8 sm:w-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-gray-800"
-                    aria-label="Share on LinkedIn"
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" className="h-3 w-3 sm:h-4 sm:w-4 fill-current">
-                      <path d="M100.28 448H7.4V148.9h92.88zM53.79 108.1C24.09 108.1 0 83.5 0 53.8a53.79 53.79 0 0 1 107.58 0c0 29.7-24.1 54.3-53.79 54.3zM447.9 448h-92.68V302.4c0-34.7-.7-79.2-48.29-79.2-48.29 0-55.69 37.7-55.69 76.7V448h-92.78V148.9h89.08v40.8h1.3c12.4-23.5 42.69-48.3 87.88-48.3 94 0 111.28 61.9 111.28 142.3V448z" />
-                    </svg>
-                    <span className="sr-only">Share on LinkedIn</span>
-                  </button>
-                  <button
-                    onClick={() => handleShare("copy")}
-                    className="flex items-center justify-center h-6 w-6 sm:h-8 sm:w-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-gray-800"
-                    aria-label="Copy link"
-                  >
-                    <Share2 className="h-3 w-3 sm:h-4 sm:w-4" />
-                    <span className="sr-only">Copy link</span>
-                  </button>
-                </div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs text-zinc-500 mr-1">Share:</span>
+                <button
+                  onClick={() => handleShare("twitter")}
+                  className="flex items-center justify-center h-8 w-8 rounded-md border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-600 hover:text-zinc-950 transition-colors"
+                  aria-label="Share on Twitter"
+                >
+                  <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current">
+                    <path d="M16.99 0h3.308l-7.227 8.26 8.502 11.24h-6.657l-5.214-6.817L3.736 19.5H.426l7.73-8.835L0 0h6.826l4.713 6.231L16.99 0Zm-1.161 17.52h1.833L5.83 1.876H3.863L15.829 17.52Z" />
+                  </svg>
+                  <span className="sr-only">Share on X</span>
+                </button>
+                <button
+                  onClick={() => handleShare("facebook")}
+                  className="flex items-center justify-center h-8 w-8 rounded-md border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-600 hover:text-zinc-950 transition-colors"
+                  aria-label="Share on Facebook"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512" className="h-3.5 w-3.5 fill-current">
+                    <path d="M279.14 288l14.22-92.66h-88.91v-60.13c0-25.35 12.42-50.06 52.24-50.06h40.42V6.26S260.43 0 225.36 0c-73.22 0-121.08 44.38-121.08 124.72v70.62H22.89V288h81.39v224h100.17V288z" />
+                  </svg>
+                  <span className="sr-only">Share on Facebook</span>
+                </button>
+                <button
+                  onClick={() => handleShare("linkedin")}
+                  className="flex items-center justify-center h-8 w-8 rounded-md border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-600 hover:text-zinc-950 transition-colors"
+                  aria-label="Share on LinkedIn"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" className="h-3.5 w-3.5 fill-current">
+                    <path d="M100.28 448H7.4V148.9h92.88zM53.79 108.1C24.09 108.1 0 83.5 0 53.8a53.79 53.79 0 0 1 107.58 0c0 29.7-24.1 54.3-53.79 54.3zM447.9 448h-92.68V302.4c0-34.7-.7-79.2-48.29-79.2-48.29 0-55.69 37.7-55.69 76.7V448h-92.78V148.9h89.08v40.8h1.3c12.4-23.5 42.69-48.3 87.88-48.3 94 0 111.28 61.9 111.28 142.3V448z" />
+                  </svg>
+                  <span className="sr-only">Share on LinkedIn</span>
+                </button>
+                <button
+                  onClick={() => handleShare("copy")}
+                  className="flex items-center justify-center h-8 w-8 rounded-md border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-600 hover:text-zinc-950 transition-colors"
+                  aria-label="Copy link"
+                >
+                  <Share2 className="h-3.5 w-3.5" />
+                  <span className="sr-only">Copy link</span>
+                </button>
               </div>
             </div>
           </div>
 
-          {/* Content */}
-          <div className="px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
+          {/* Prompt Body */}
+          <div className="px-5 sm:px-8 py-6 space-y-6">
             <div>
-              <div className="flex items-center justify-between mb-2 sm:mb-3">
-                <h2 className="text-base sm:text-lg font-medium text-gray-900">System Prompt</h2>
-                <Badge variant="outline" className="text-xs">
+              <div className="flex items-center justify-between mb-2.5">
+                <h2 className="text-sm font-semibold text-zinc-900">System Prompt</h2>
+                <Badge variant="outline" className="border-[#DDD6FE] bg-[#F5F3FF] text-[#4C1D95] font-mono text-xs">
                   {discoverPrompt.prompt.token_count || 0} tokens
                 </Badge>
               </div>
-              <div className="p-3 sm:p-4 bg-gray-50 rounded-lg border border-gray-200 font-mono text-xs sm:text-sm whitespace-pre-wrap wrap-break-word overflow-auto">
+              <div className="p-4 sm:p-5 bg-[#FAFAFB] rounded-lg border border-zinc-200 font-mono text-xs sm:text-sm leading-relaxed text-zinc-800 whitespace-pre-wrap wrap-break-word overflow-auto">
                 {discoverPrompt.prompt.system_prompt}
               </div>
             </div>
 
             {discoverPrompt.prompt.user_prompt && (
               <div>
-                <h2 className="text-base sm:text-lg font-medium text-gray-900 mb-2 sm:mb-3">User Prompt</h2>
-                <div className="p-3 sm:p-4 bg-gray-50 rounded-lg border border-gray-200 font-mono text-xs sm:text-sm whitespace-pre-wrap wrap-break-word overflow-auto">
+                <h2 className="text-sm font-semibold text-zinc-900 mb-2.5">User Prompt</h2>
+                <div className="p-4 sm:p-5 bg-[#FAFAFB] rounded-lg border border-zinc-200 font-mono text-xs sm:text-sm leading-relaxed text-zinc-800 whitespace-pre-wrap wrap-break-word overflow-auto">
                   {discoverPrompt.prompt.user_prompt}
                 </div>
               </div>

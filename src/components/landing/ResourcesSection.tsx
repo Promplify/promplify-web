@@ -1,89 +1,95 @@
-import { ArrowRight, BookOpen, Code2, Compass } from "lucide-react";
+import { Check, Copy } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 
-const resources = [
-  {
-    icon: BookOpen,
-    title: "AI Prompt Templates",
-    description: "Browse ready-to-use prompt templates for ChatGPT, Claude, and Gemini across engineering, writing, research, and marketing workflows.",
-    cta: "Browse templates",
-    to: "/templates/",
-  },
-  {
-    icon: Compass,
-    title: "Community Prompt Library",
-    description: "Discover tested prompts shared by developers and creators, inspect prompt structures, and save working examples to your library.",
-    cta: "Explore community prompts",
-    to: "/discover/",
-  },
-  {
-    icon: Code2,
-    title: "Prompt Management REST API",
-    description: "Decouple prompts from application code. Retrieve pinned prompt versions programmatically with scoped API tokens.",
-    cta: "Read API documentation",
-    to: "/api-docs/",
-  },
-];
-
-const faqs = [
-  {
-    question: "How does Promplify organize and version AI prompts?",
-    answer:
-      "Store system prompts, variables, tags, and categories in one workspace. Every edit is tracked so you can compare revisions, reuse proven prompts, and keep outputs consistent across tasks.",
-  },
-  {
-    question: "Can I use Promplify prompts with ChatGPT, Claude, and other LLMs?",
-    answer:
-      "Yes. Promplify is model-agnostic, includes built-in token counting, and works with ChatGPT, Claude, Gemini, and custom OpenAI-compatible model pipelines.",
-  },
-  {
-    question: "How do teams integrate managed prompts into production apps?",
-    answer:
-      "Create scoped API tokens in your account settings and fetch specific prompt versions over HTTPS JSON endpoints without redeploying your application.",
-  },
-];
+const curlCommand = `curl --location 'https://api.promplify.com/prompts/e72bd69e...?version=1.4.0' \\
+  --header 'Authorization: Bearer <token>'`;
 
 export const ResourcesSection = () => {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopySnippet = async () => {
+    try {
+      await navigator.clipboard.writeText(curlCommand);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(false);
+    }
+  };
+
   return (
-    <section className="py-16 bg-white border-t border-gray-100" aria-labelledby="prompt-resources-heading">
-      <div className="container mx-auto px-4 max-w-6xl">
-        <div className="text-center mb-12">
-          <h2 id="prompt-resources-heading" className="text-2xl sm:text-3xl font-bold mb-3 text-gray-900">
-            Explore Prompt Templates, Community Examples, and API Docs
+    <section className="border-b border-[#E4E4E7] bg-white py-16" aria-labelledby="api-integration-heading">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 items-stretch gap-6 px-4 sm:px-7 lg:grid-cols-2">
+        <div className="flex min-w-0 flex-col rounded-xl border border-[#E4E4E7] bg-white p-6">
+          <span className="mb-3.5 self-start rounded-[5px] bg-[#F5F3FF] px-2 py-0.5 text-xs font-medium text-[#4C1D95]">For developers</span>
+          <h2 id="api-integration-heading" className="text-2xl leading-[1.25] font-semibold tracking-[-0.025em] text-[#09090B]">
+            Fetch pinned prompt versions via API
           </h2>
-          <p className="text-sm sm:text-base text-gray-600 max-w-2xl mx-auto">
-            Start from curated prompt templates, adapt community-tested workflows, or connect versioned prompts directly to your production services.
+          <p className="mt-2 mb-6 max-w-[720px] text-[15px] leading-relaxed text-[#52525B]">
+            Create a scoped token in Settings, edit prompts in the workspace, and pin production services to tested revisions without redeploying code.
           </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-14">
-          {resources.map((item) => (
-            <div key={item.to} className="flex flex-col justify-between py-2">
-              <div>
-                <div className="inline-flex items-center gap-2 text-primary font-semibold mb-2">
-                  <item.icon className="w-5 h-5" aria-hidden="true" />
-                  <h3 className="text-lg font-semibold text-gray-900">{item.title}</h3>
-                </div>
-                <p className="text-sm text-gray-600 leading-relaxed mb-4">{item.description}</p>
-              </div>
-              <Link to={item.to} className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-purple-700 transition-colors">
-                {item.cta}
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </Link>
-            </div>
-          ))}
-        </div>
-
-        <div className="border-t border-gray-100 pt-10">
-          <h3 className="text-xl font-bold text-gray-900 mb-6 text-center">Prompt Management FAQ</h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {faqs.map((faq) => (
-              <div key={faq.question}>
-                <h4 className="text-base font-semibold text-gray-900 mb-2">{faq.question}</h4>
-                <p className="text-sm text-gray-600 leading-relaxed">{faq.answer}</p>
-              </div>
-            ))}
+          <div className="mt-auto flex flex-wrap gap-3">
+            <Link
+              to="/api-docs/"
+              className="inline-flex h-9 items-center justify-center rounded-lg bg-[#2C106A] px-3.5 text-sm font-medium whitespace-nowrap text-white transition-colors hover:bg-[#1E0B4B]"
+            >
+              Read API Docs
+            </Link>
+            <a
+              href="https://github.com/Promplify/promplify-web#readme"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-9 items-center justify-center rounded-lg border border-[#E4E4E7] bg-white px-3.5 text-sm font-medium whitespace-nowrap text-[#09090B] transition-colors hover:border-[#D4D4D8] hover:bg-[#FAFAFB]"
+            >
+              Self-host on Supabase
+            </a>
           </div>
+        </div>
+
+        <div className="flex min-w-0 flex-col rounded-xl border border-[#27272A] bg-[#0F1117] p-6 text-[#F4F4F5]">
+          <div className="flex items-center justify-between gap-3">
+            <span className="truncate font-mono text-xs text-[#A1A1AA]">GET /prompts/&#123;promptId&#125;?version=1.4.0</span>
+            <div className="flex shrink-0 items-center gap-2.5">
+              <span className="font-mono text-[11px] text-[#86EFAC]">200 OK</span>
+              <button
+                type="button"
+                onClick={handleCopySnippet}
+                className="inline-flex items-center gap-1 rounded border border-[#27272A] bg-white/5 px-2 py-1 font-mono text-[11px] text-[#D4D4D8] transition-colors hover:bg-white/10 hover:text-white"
+                aria-label="Copy cURL example"
+              >
+                {copied ? <Check className="h-3 w-3 text-[#86EFAC]" aria-hidden="true" /> : <Copy className="h-3 w-3" aria-hidden="true" />}
+                <span>{copied ? "Copied" : "Copy"}</span>
+              </button>
+            </div>
+          </div>
+
+          <pre className="mt-3.5 max-w-full overflow-x-auto font-mono text-[12.5px] leading-[1.65] text-[#D4D4D8]">
+            <code>
+              <span className="text-[#71717A]"># Retrieve a pinned prompt version</span>
+              {"\n"}
+              {"curl --location "}
+              <span className="text-[#86EFAC]">&apos;https://api.promplify.com/prompts/e72bd69e...?version=1.4.0&apos;</span>
+              {" \\\n  --header "}
+              <span className="text-[#86EFAC]">&apos;Authorization: Bearer &lt;token&gt;&apos;</span>
+              {"\n\n"}
+              {"{\n  "}
+              <span className="text-[#A78BFA]">&quot;title&quot;</span>
+              {": "}
+              <span className="text-[#86EFAC]">&quot;PR Architecture Reviewer&quot;</span>
+              {",\n  "}
+              <span className="text-[#A78BFA]">&quot;version&quot;</span>
+              {": "}
+              <span className="text-[#86EFAC]">&quot;1.4.0&quot;</span>
+              {",\n  "}
+              <span className="text-[#A78BFA]">&quot;system_prompt&quot;</span>
+              {": "}
+              <span className="text-[#86EFAC]">&quot;You are a principal &#123;&#123;language&#125;&#125; engineer...&quot;</span>
+              {",\n  "}
+              <span className="text-[#A78BFA]">&quot;token_count&quot;</span>
+              {": 184\n}"}
+            </code>
+          </pre>
         </div>
       </div>
     </section>

@@ -1,61 +1,117 @@
-import { Github, Mail } from "lucide-react";
 import { Link } from "react-router-dom";
+import { Logo } from "./Logo";
 
 export function Footer() {
   return (
-    <footer className="bg-black py-6 mt-auto">
-      <div className="container mx-auto px-6">
-        {/* Responsive layout: vertical stack on mobile, horizontal on desktop */}
-        <div className="flex flex-col items-center gap-4 md:flex-row md:justify-between md:items-center">
-          {/* Copyright text */}
-          <div className="text-white/60 text-sm text-center md:text-left">© {new Date().getFullYear()} Promplify. All rights reserved.</div>
-
-          {/* Right content: badge, links, and icons */}
-          <div className="flex flex-col items-center gap-3 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-4 md:gap-6">
-            {/* Links and social icons grouped together */}
-            <div className="flex items-center flex-wrap justify-center gap-3 sm:gap-4 md:gap-6">
-              <Link to="/templates/" className="text-white/60 hover:text-white text-sm transition-colors whitespace-nowrap">
-                Templates
-              </Link>
-              <Link to="/discover/" className="text-white/60 hover:text-white text-sm transition-colors whitespace-nowrap">
-                Discover
-              </Link>
-              <Link to="/api-docs/" className="text-white/60 hover:text-white text-sm transition-colors whitespace-nowrap">
-                API Docs
-              </Link>
-              <Link to="/privacy/" className="text-white/60 hover:text-white text-sm transition-colors whitespace-nowrap">
-                Privacy Policy
-              </Link>
-              <Link to="/terms/" className="text-white/60 hover:text-white text-sm transition-colors whitespace-nowrap">
-                Terms of Service
-              </Link>
-
-              {/* Separator - hidden on very small screens */}
-              <div className="hidden sm:block h-4 w-px bg-white/20" />
-
-              {/* Social icons with adequate touch targets */}
-              <a
-                href="mailto:support@promplify.com"
-                className="text-white/60 hover:text-white text-sm transition-colors inline-flex items-center gap-1.5 p-2 -m-2"
-                aria-label="Email support"
-              >
-                <Mail className="w-4 h-4" />
-              </a>
-              <a
-                href="https://github.com/Promplify/promplify-web"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-white/60 hover:text-white text-sm transition-all duration-300 inline-flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-white/10 group"
-                title="Star us on GitHub"
-                aria-label="Star us on GitHub"
-              >
-                <div className="flex items-center justify-center w-5 h-5 rounded-full bg-white/10 group-hover:bg-white/20 transition-all duration-300">
-                  <Github className="w-3 h-3 group-hover:scale-110 transition-transform duration-300" />
-                </div>
-                <span className="font-medium opacity-0 group-hover:opacity-100 transition-opacity duration-300">Star</span>
-              </a>
-            </div>
+    <footer className="bg-[#FAFAFB] border-t border-zinc-200 mt-auto">
+      <div className="max-w-7xl mx-auto px-4 sm:px-7 py-12">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr] gap-8 pb-8 border-b border-zinc-200">
+          <div>
+            <Link to="/" className="inline-flex items-center mb-3 hover:opacity-90 transition-opacity">
+              <Logo />
+            </Link>
+            <p className="text-sm text-zinc-600 max-w-[280px] leading-relaxed">
+              Open-source prompt management for creating, versioning, sharing, and integrating reusable AI workflows.
+            </p>
           </div>
+
+          <div>
+            <h4 className="text-[13px] font-semibold text-zinc-950 mb-3">Product</h4>
+            <ul className="space-y-2 text-[13.5px]">
+              <li>
+                <Link to="/templates/" className="text-zinc-600 hover:text-zinc-950 transition-colors">
+                  Templates
+                </Link>
+              </li>
+              <li>
+                <Link to="/discover/" className="text-zinc-600 hover:text-zinc-950 transition-colors">
+                  Discover
+                </Link>
+              </li>
+              <li>
+                <Link to="/api-docs/" className="text-zinc-600 hover:text-zinc-950 transition-colors">
+                  API Docs
+                </Link>
+              </li>
+              <li>
+                <Link to="/dashboard" className="text-zinc-600 hover:text-zinc-950 transition-colors">
+                  Workspace
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <h4 className="text-[13px] font-semibold text-zinc-950 mb-3">Project</h4>
+            <ul className="space-y-2 text-[13.5px]">
+              <li>
+                <Link to="/about/" className="text-zinc-600 hover:text-zinc-950 transition-colors">
+                  About
+                </Link>
+              </li>
+              <li>
+                <Link to="/changelog/" className="text-zinc-600 hover:text-zinc-950 transition-colors">
+                  Changelog
+                </Link>
+              </li>
+              <li>
+                <a
+                  href="https://github.com/Promplify/promplify-web"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-zinc-600 hover:text-zinc-950 transition-colors"
+                >
+                  GitHub
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://github.com/Promplify/promplify-web/blob/main/.github/CONTRIBUTING.md"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-zinc-600 hover:text-zinc-950 transition-colors"
+                >
+                  Contributing
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <h4 className="text-[13px] font-semibold text-zinc-950 mb-3">Legal &amp; Contact</h4>
+            <ul className="space-y-2 text-[13.5px]">
+              <li>
+                <Link to="/privacy/" className="text-zinc-600 hover:text-zinc-950 transition-colors">
+                  Privacy Policy
+                </Link>
+              </li>
+              <li>
+                <Link to="/terms/" className="text-zinc-600 hover:text-zinc-950 transition-colors">
+                  Terms of Service
+                </Link>
+              </li>
+              <li>
+                <a
+                  href="https://github.com/Promplify/promplify-web/blob/main/.github/SECURITY.md"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-zinc-600 hover:text-zinc-950 transition-colors"
+                >
+                  Security
+                </a>
+              </li>
+              <li>
+                <a href="mailto:support@promplify.com" className="text-zinc-600 hover:text-zinc-950 transition-colors">
+                  support@promplify.com
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="pt-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-[13px] text-zinc-500">
+          <span>&copy; 2026 GuGuData, LLC. Promplify is open source under the MIT License.</span>
+          <span>1111B S Governors Ave STE 3590, Dover, DE 19904, United States</span>
         </div>
       </div>
     </footer>

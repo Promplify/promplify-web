@@ -35,11 +35,15 @@ export class ChunkLoadErrorBoundary extends Component<Props, State> {
     }
 
     return (
-      <main className="flex min-h-screen items-center justify-center bg-black px-6 text-white">
+      <main className="flex min-h-screen items-center justify-center bg-white px-6 text-[#09090B]">
         <section className="max-w-md text-center">
           <h1 className="text-2xl font-semibold">We couldn&apos;t load this page</h1>
-          <p className="mt-3 text-sm text-zinc-400">Check your connection, then try again.</p>
-          <button type="button" className="mt-6 rounded-md bg-white px-5 py-2 text-sm font-medium text-black" onClick={this.retry}>
+          <p className="mt-3 text-sm text-[#52525B]">Check your connection, then try again.</p>
+          <button
+            type="button"
+            className="mt-6 rounded-md bg-[#2C106A] px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-[#1E0B4B]"
+            onClick={this.retry}
+          >
             Try again
           </button>
         </section>

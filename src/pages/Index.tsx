@@ -8,7 +8,7 @@ import { SEO } from "@/components/SEO";
 
 const Index = () => {
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen flex flex-col bg-white text-[#09090B]">
       <SEO
         canonicalPath="/"
         title="AI Prompt Library, Templates & Prompt Management | Promplify"
@@ -16,7 +16,7 @@ const Index = () => {
         keywords="AI prompt library, AI prompt templates, prompt management, prompt optimization, ChatGPT prompts, Claude prompts, AI workflow, prompt engineering, LLM prompts"
       />
       <Navigation />
-      <main className="pt-16">
+      <main className="flex-1">
         <Hero />
         <Features />
         <HowItWorks />

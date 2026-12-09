@@ -1,70 +1,39 @@
 import { Button } from "@/components/ui/button";
-import { Library, MessageSquareShare, Sparkles } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-
-const discoverBenefits = [
-  {
-    title: "Community prompts",
-    description: "Explore prompt ideas shared by other builders before starting from a blank page.",
-    Icon: MessageSquareShare,
-  },
-  {
-    title: "Shared prompts",
-    description: "Save useful shared prompts into your own workspace and adapt them for repeatable tasks.",
-    Icon: Sparkles,
-  },
-  {
-    title: "Prompt library",
-    description: "Turn proven examples into a prompt library your future workflows can reuse.",
-    Icon: Library,
-  },
-];
 
 export function DiscoverHeader() {
   const navigate = useNavigate();
 
   return (
-    <div className="bg-linear-to-r from-[#2C106A]/10 to-purple-500/10 py-8 sm:py-10 md:py-12 px-3 sm:px-4">
-      <div className="container mx-auto max-w-7xl">
-        <div className="max-w-3xl mx-auto text-center">
-          <div className="inline-block mb-4 sm:mb-6 px-3 sm:px-4 py-1.5 rounded-full bg-primary/5 text-primary text-xs sm:text-sm font-medium border border-primary/10">
-            <span className="bg-clip-text text-transparent bg-linear-to-r from-[#2C106A] to-purple-600">Community prompts and shared prompt ideas</span>
+    <section className="border-b border-zinc-200 bg-white py-10 sm:py-14">
+      <div className="max-w-7xl mx-auto px-4 sm:px-7">
+        <div className="max-w-3xl">
+          <div className="inline-flex items-center gap-2 mb-4 px-2.5 py-1 rounded-md bg-[#F5F3FF] text-[#4C1D95] text-xs font-medium border border-[#DDD6FE]">
+            <span>Community Prompts &middot; Shared Prompt Library</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold mb-3 md:mb-4 bg-clip-text text-transparent bg-linear-to-r from-[#2C106A] to-purple-600 leading-tight">
-            Discover Shared AI Prompts
-          </h1>
-          <p className="text-base sm:text-lg md:text-xl text-gray-700 mb-4 md:mb-8 px-1">
-            Browse community prompts, learn from shared prompt examples, and save the best ideas into your own prompt library for repeatable AI workflows.
+          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-zinc-950 mb-3">Discover Shared AI Prompts</h1>
+          <p className="text-base sm:text-lg text-zinc-600 leading-relaxed mb-6">
+            Browse community prompts, inspect shared system prompt structures, and save useful examples into your own prompt workspace.
           </p>
-          <div className="grid gap-3 sm:grid-cols-3 mb-5 md:mb-7 text-left">
-            {discoverBenefits.map(({ title, description, Icon }) => (
-              <div key={title} className="rounded-lg border border-primary/10 bg-white/65 p-4 shadow-xs">
-                <Icon className="w-5 h-5 text-primary mb-2" />
-                <h2 className="text-sm font-semibold text-gray-950 mb-1">{title}</h2>
-                <p className="text-xs leading-5 text-gray-600">{description}</p>
-              </div>
-            ))}
-          </div>
-          <div className="flex flex-col sm:flex-row gap-3 justify-center">
+          <div className="flex flex-wrap items-center gap-3">
+            <Button onClick={() => navigate("/dashboard")} className="bg-[#2C106A] hover:bg-[#1E0B4B] text-white h-10 px-4">
+              Share a Prompt
+              <ArrowRight className="w-4 h-4 ml-2" />
+            </Button>
             <Button
               variant="outline"
               onClick={() => document.getElementById("all-prompts")?.scrollIntoView({ behavior: "smooth" })}
-              className="border-primary text-primary hover:bg-primary/10 text-sm md:text-base"
+              className="border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-900 h-10 px-4"
             >
               Browse All Prompts
             </Button>
-            <Button
-              onClick={() => navigate("/dashboard")}
-              className="bg-primary hover:bg-[#1F0B4C] text-white px-4 md:px-6 py-1.5 md:py-2 text-sm md:text-base"
-            >
-              Share a Prompt
-            </Button>
           </div>
-          <p className="text-xs text-gray-500 mt-4 mx-auto max-w-3xl leading-5">
-            Share prompts responsibly and review each prompt before using it in professional, legal, medical, financial, or sensitive workflows.
+          <p className="text-xs text-zinc-500 mt-4 leading-5">
+            Review community-contributed prompts carefully before using them in legal, medical, financial, or sensitive production workflows.
           </p>
         </div>
       </div>
-    </div>
+    </section>
   );
 }
