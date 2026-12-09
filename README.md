@@ -12,21 +12,29 @@
 [![MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node.js 22+](https://img.shields.io/badge/node-%3E%3D22.16-339933?logo=nodedotjs&logoColor=white)](.node-version)
 
-[Live app](https://promplify.com) · [Documentation](https://promplify.com/api-docs/) · [Report a bug](https://github.com/Promplify/promplify-web/issues/new?template=bug_report.yml) · [Request a feature](https://github.com/Promplify/promplify-web/issues/new?template=feature_request.yml)
+[Live app](https://promplify.com) · [Templates](https://promplify.com/templates/) · [Documentation](https://promplify.com/api-docs/) · [Changelog](https://promplify.com/changelog/) · [Report a bug](https://github.com/Promplify/promplify-web/issues/new?template=bug_report.yml)
 </div>
 
 ## Why Promplify
 
-Promplify gives individuals and teams a durable home for prompts instead of scattering them across chats and documents. It combines structured prompt editing with version history, reusable templates, private share links, a public discovery feed, and API access.
+Promplify gives individuals and teams a durable home for prompts instead of scattering them across chats and documents. It combines structured prompt editing (`{{variables}}`, automatic SemVer history, token counts) with 80 curated templates, one-click launch into ChatGPT, Claude, Gemini, and Perplexity, private share links, a public discovery feed, and versioned REST API access.
+
+## Screenshots
+
+![Promplify v2 Workspace Preview](docs/images/promplify-home-v2.png)
+
+![Promplify v2 Curated Prompt Templates](docs/images/promplify-templates-v2.png)
 
 ## Features
 
-- Separate system and user instructions with token counting
-- Organize prompts with categories, tags, favorites, and version history
-- Start from reusable templates and save them to a private library
-- Share prompts by private link or publish them to Discover
-- Create API tokens and retrieve prompts from applications
-- Run against your own Supabase project or a fully local Supabase stack
+- Separate system and user instructions with live token counting and `{{variable}}` auto-detection
+- Automatic SemVer revision snapshots with one-click restore, categories, tags, favorites, and full-field search
+- One-click launch into **ChatGPT**, **Claude**, **Gemini**, and **Perplexity** with non-truncating clipboard fallback
+- 80 curated prompt templates across 8 categories (`/templates/:category/`) plus community prompts on Discover
+- Share prompts by private link (`/share/:token`, `noindex`), export/import JSON backups, or delete your account in `/settings`
+- Scoped API tokens and a version-aware REST API (`api.promplify.com`)
+- Optional OpenAI-compatible AI Prompt Optimizer with a server-enforced 20/UTC-day per-user limit
+- Self-hostable on your own Supabase project or a fully local Docker Supabase stack
 
 ## Stack
 
@@ -165,9 +173,9 @@ The version-aware REST API (`api.promplify.com`) lives in [`cloudflare-worker/`]
 
 ```text
 src/                  React application
-functions/            Cloudflare Pages middleware and edge routes
+functions/            Cloudflare Pages edge SEO middleware and dynamic sitemap
 tests/                Automated tests
-docs/                 Security contracts and analytics documentation
+docs/                 Security contracts, analytics baseline, and README images
 supabase/
   functions/          Edge Functions
   migrations/         Ordered database migrations

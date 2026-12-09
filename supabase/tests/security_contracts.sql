@@ -19,14 +19,14 @@ DO $$ DECLARE function_name text; BEGIN
   'public.delete_own_account()',
   'public.get_prompt_by_api_token(text,uuid,text)',
   'public.optimize_prompt_daily_limit()',
-  'public.record_product_session(uuid)',
+  'public.record_product_session(uuid, jsonb)',
   'public.record_template_saved(uuid,bigint,text)'
  ]) LOOP
   ASSERT (SELECT prosecdef AND pg_get_userbyid(proowner)='postgres'
    AND proconfig @> ARRAY['search_path=""'] FROM pg_proc WHERE oid=function_name::regprocedure);
  END LOOP;
  ASSERT has_function_privilege('anon','public.get_prompt_by_api_token(text,uuid,text)','EXECUTE');
- ASSERT NOT has_function_privilege('anon','public.record_product_session(uuid)','EXECUTE');
+ ASSERT NOT has_function_privilege('anon','public.record_product_session(uuid, jsonb)','EXECUTE');
  ASSERT NOT has_function_privilege('anon','public.record_template_saved(uuid,bigint,text)','EXECUTE');
  ASSERT NOT has_function_privilege('anon','public.optimize_prompt_daily_limit()','EXECUTE');
  ASSERT has_function_privilege('authenticated','public.optimize_prompt_daily_limit()','EXECUTE');
@@ -106,8 +106,26 @@ END $$;
 SELECT set_config('request.jwt.claim.sub','a0000000-0000-0000-0000-000000000001',true);
 DO $$ DECLARE attempt integer; quota record; BEGIN
  ASSERT NOT public.record_product_session('d0000000-0000-0000-0000-000000000001');
- ASSERT NOT public.record_product_session('d0000000-0000-0000-0000-000000000001');
- ASSERT public.record_product_session('d0000000-0000-0000-0000-000000000002');
+ ASSERT NOT public.record_product_session('d0000000-0000-0000-0000-000000000001',
+  jsonb_build_object(
+   'utm_source',' email ',
+   'utm_medium','broadcast',
+   'utm_campaign','v2_relaunch',
+   'email','pii@example.invalid',
+   'oversized',repeat('x',3000)
+  )
+ );
+ ASSERT NOT public.record_product_session('d0000000-0000-0000-0000-000000000001',
+  jsonb_build_object('utm_campaign','should_not_overwrite')
+ );
+ ASSERT public.record_product_session('d0000000-0000-0000-0000-000000000002',
+  jsonb_build_object(
+   'utm_source','newsletter',
+   'utm_campaign',repeat('c',200),
+   'utm_medium',12345,
+   'ignored','secret'
+  )
+ );
  ASSERT public.record_template_saved('b0000000-0000-0000-0000-000000000001',900001,'templates');
  ASSERT NOT public.record_template_saved('b0000000-0000-0000-0000-000000000001',900001,'templates');
  BEGIN
@@ -136,6 +154,10 @@ RESET ROLE;
 DO $$ BEGIN
  ASSERT (SELECT count(*)=2 FROM public.product_events WHERE event_name='session_started');
  ASSERT (SELECT count(*)=1 FROM public.product_events WHERE event_name='second_session_started');
+ ASSERT (SELECT metadata=jsonb_build_object('utm_source','email','utm_medium','broadcast','utm_campaign','v2_relaunch')
+  FROM public.product_events WHERE event_key='session:d0000000-0000-0000-0000-000000000001');
+ ASSERT (SELECT metadata=jsonb_build_object('utm_source','newsletter','utm_campaign',repeat('c',128))
+  FROM public.product_events WHERE event_key='session:d0000000-0000-0000-0000-000000000002');
  ASSERT (SELECT count(*)=1 FROM public.product_events WHERE event_name='template_saved');
  ASSERT NOT EXISTS (SELECT 1 FROM public.product_events WHERE user_id='a0000000-0000-0000-0000-000000000002' AND event_name IN ('session_started','template_saved'));
  ASSERT (SELECT request_count=20 FROM public.ai_optimize_usage WHERE user_id='a0000000-0000-0000-0000-000000000001' AND usage_date=(now() AT TIME ZONE 'UTC')::date);
@@ -168,6 +190,24 @@ SELECT set_config('request.jwt.claim.sub','a0000000-0000-0000-0000-000000000004'
 DO $$ BEGIN
  PERFORM * FROM public.optimize_prompt_daily_limit();
  ASSERT NOT public.record_product_session('d0000000-0000-0000-0000-000000000004');
+ ASSERT NOT public.record_product_session('d0000000-0000-0000-0000-000000000004','["bad"]'::jsonb);
+ ASSERT public.record_product_session('d0000000-0000-0000-0000-000000000005',
+  jsonb_build_object(
+   'utm_source',repeat(E'\x01',128),
+   'utm_medium',E'em\x07ail\n',
+   'utm_campaign',E'\x7f' || repeat(E'\x02',150) || repeat('z',150)
+  )
+ );
+END $$;
+RESET ROLE;
+DO $$ BEGIN
+ ASSERT (SELECT metadata=jsonb_build_object('utm_medium','email','utm_campaign',repeat('z',128))
+  AND octet_length(metadata::text)<=2048
+  FROM public.product_events WHERE event_key='session:d0000000-0000-0000-0000-000000000005');
+END $$;
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','a0000000-0000-0000-0000-000000000004',true);
+DO $$ BEGIN
  ASSERT public.delete_own_account();
  BEGIN
   PERFORM public.delete_own_account();

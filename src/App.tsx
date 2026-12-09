@@ -1,8 +1,9 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Route, BrowserRouter as Router, Routes, useLocation } from "react-router-dom";
 import { Toaster } from "sonner";
 import { ChunkLoadErrorBoundary } from "./components/ChunkLoadErrorBoundary";
 import { useProductSessionTracking } from "./hooks/useProductSessionTracking";
+import { captureUtmFromLocation } from "./lib/utmAttribution";
 import Index from "./pages/Index";
 
 const About = lazy(() => import("./pages/About"));
@@ -23,8 +24,13 @@ const Templates = lazy(() => import("./pages/Templates"));
 const Terms = lazy(() => import("./pages/Terms"));
 
 function ProductSessionTracker() {
-  const { pathname } = useLocation();
-  useProductSessionTracking(pathname);
+  const { pathname, search } = useLocation();
+
+  useEffect(() => {
+    captureUtmFromLocation(search);
+  }, [pathname, search]);
+
+  useProductSessionTracking(pathname, search);
   return null;
 }
 

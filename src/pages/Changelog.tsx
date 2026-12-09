@@ -15,16 +15,21 @@ interface ChangelogEntry {
 
 const changelogEntries: ChangelogEntry[] = [
   {
-    version: "v2.0.0-alpha",
+    version: "v2.0.0",
     date: "December 9, 2026",
-    tag: "Design & Governance",
-    title: "Editorial Light refactor, transparent operator disclosure & zero-CLS shell",
+    tag: "Major Release",
+    title: "Promplify v2: Editorial Light UI, Workbench v2, 80 curated templates & 4-platform AI launch",
     summary:
-      "Unified all public pages under a single light design system, replaced legacy placeholder sections, and aligned legal disclosures with GuGuData, LLC.",
+      "Complete v2 platform upgrade uniting an Editorial Developer Light interface, redesigned prompt workbench with {{variable}} support, curated templates, Edge SEO, transactional auth emails, and 4-platform AI launch.",
     items: [
-      "Redesigned the homepage with a live workspace preview, 4-column core workflow capabilities, curated templates strip, and REST API code panel.",
-      "Added dedicated /about/ and /changelog/ pages with MIT License details, self-hosting guidance, and operator disclosures.",
-      "Standardized sticky navigation and light loading shells to eliminate dark/light theme flashes and layout shifts across routes.",
+      "Unified Editorial Developer Light UI across every public route, auth flow, and workbench page with sticky navigation, zero-CLS loading shells, and dedicated /about/ and /changelog/ pages.",
+      "Aligned Privacy Policy and Terms of Service with GuGuData, LLC operator disclosures, accurate subprocessor/encryption details, MIT open-source licensing, and 100% user prompt ownership with full commercial rights.",
+      "Refactored Workbench v2 with automatic {{variable}} detection and live fill preview, automatic SemVer revision snapshots, full-field search (title, description, system/user prompts, and tags) with Favorites filtering, dirty-state navigation guards, and fixed /reset-password recovery sessions.",
+      "Unified /settings across Profile, API Tokens, JSON Import/Export, and self-service account deletion, and upgraded AI Optimize to OpenAI-compatible models with variable preservation and a server-enforced 20/UTC-day limit.",
+      "Configured dedicated transactional auth email delivery over mail.promplify.com SMTP with 5 branded Editorial Light HTML templates (confirmation, recovery, magic link, email change, and invite).",
+      "Published 80 structured templates across 8 categories (Coding, Writing, Marketing, Research, Data & SQL, Product, Support, Workflows) with /templates/:category/ pages and curated Discover showcase items.",
+      "Added Cloudflare Pages Edge SEO injection for template and Discover detail pages, dynamic /sitemap.xml generation, and strict noindex enforcement for private /share/:token and unlisted routes.",
+      "Shipped one-click 4-platform AI launch (ChatGPT, Claude, Gemini, Perplexity) across Workbench, Templates, Discover, and Share pages with non-truncating clipboard fallback for Gemini and long prompts.",
     ],
   },
   {
