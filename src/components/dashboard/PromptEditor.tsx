@@ -9,7 +9,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,64 +19,98 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { trackPromptCopied, trackPromptCreated, trackPromptOptimized, trackPromptShared, trackPromptUpdated, trackShareLinkCopied } from "@/lib/analytics";
 import { getErrorMessage } from "@/lib/errors";
+import { extractPromptVariables, substitutePromptVariables } from "@/lib/promptVariables";
 import { supabase } from "@/lib/supabase";
 import { sharePromptToDiscover } from "@/services/plazaService";
-import {
-  addTagToPrompt,
-  createPrompt,
-  createTag,
-  deletePrompt,
-  getCategories,
-  getPromptById,
-  getTags,
-  optimizeSystemPrompt,
-  updatePrompt,
-} from "@/services/promptService";
+import { createPrompt, createTag, deletePrompt, getCategories, getPromptById, getTags, optimizeSystemPrompt, updatePrompt } from "@/services/promptService";
 import { createShareLink } from "@/services/shareService";
 import { Category, Prompt, Tag } from "@/types/prompt";
-import { countTokens } from "gpt-tokenizer/model/gpt-4";
-import { AlertCircle, Bot, Copy, ExternalLink, Save, Share2, Trash2, X } from "lucide-react";
-import { SiClaude } from "react-icons/si";
-import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
+import { countTokens } from "gpt-tokenizer/model/gpt-4";
+import {
+  AlertCircle,
+  Bot,
+  Braces,
+  Check,
+  ChevronDown,
+  Copy,
+  Eye,
+  EyeOff,
+  ExternalLink,
+  History,
+  RotateCcw,
+  Save,
+  Share2,
+  Sparkles,
+  Trash2,
+  X,
+} from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { SiClaude } from "react-icons/si";
 import { toast } from "sonner";
 import { v4 as uuidv4 } from "uuid";
 
-type SimplifiedTag = {
-  id: string;
-  name: string;
-};
-
-type PromptTag = {
-  tags: SimplifiedTag;
-};
-
-type PromptWithTags = Prompt & {
-  prompt_tags?: { tags: Omit<Tag, "created_at"> }[];
-};
-
 type PromptVersion = {
   version: string;
-  content: string;
-  system_prompt: string;
-  user_prompt: string;
-  token_count: number;
+  content: string | null;
+  system_prompt: string | null;
+  user_prompt: string | null;
+  token_count: number | null;
   created_at: string;
 };
 
-interface PromptEditorProps {
-  promptId?: string | null;
-  onSave?: (savedPromptId?: string) => void;
-  onDelete?: () => void;
+interface EditorSnapshot {
+  title: string;
+  description: string;
+  system_prompt: string;
+  user_prompt: string;
+  category_id: string | null;
+  tagIds: string;
 }
 
-const validateVersion = (version: string) => {
-  const pattern = /^\d+\.\d+\.\d+$/;
-  return pattern.test(version);
-};
+interface PromptEditorProps {
+  promptId?: string | null;
+  resetKey?: number;
+  onSave?: (savedPromptId?: string) => void;
+  onDelete?: () => void;
+  onDirtyChange?: (isDirty: boolean) => void;
+}
 
-export function PromptEditor({ promptId, onSave, onDelete }: PromptEditorProps) {
-  const [showAdvanced, setShowAdvanced] = useState(false);
+const createEmptyPrompt = (): Prompt => ({
+  id: "",
+  user_id: "",
+  title: "",
+  description: "",
+  content: "",
+  version: "1.0.0",
+  token_count: 0,
+  system_tokens: 0,
+  user_tokens: 0,
+  performance: 0,
+  is_favorite: false,
+  model: "gpt-4",
+  temperature: 0.7,
+  max_tokens: 2000,
+  prompt_tags: [],
+  category_id: null,
+  system_prompt: "",
+  user_prompt: "",
+});
+
+const buildEditorSnapshot = (p: Partial<Prompt>): EditorSnapshot => ({
+  title: p.title || "",
+  description: p.description || "",
+  system_prompt: p.system_prompt || "",
+  user_prompt: p.user_prompt || "",
+  category_id: p.category_id || null,
+  tagIds: (p.prompt_tags || [])
+    .map((pt) => pt.tags?.id)
+    .filter((id): id is string => Boolean(id))
+    .sort()
+    .join(","),
+});
+
+export function PromptEditor({ promptId, resetKey = 0, onSave, onDelete, onDirtyChange }: PromptEditorProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -83,31 +118,23 @@ export function PromptEditor({ promptId, onSave, onDelete }: PromptEditorProps) 
   const [availableTags, setAvailableTags] = useState<Tag[]>([]);
   const [availableCategories, setAvailableCategories] = useState<Category[]>([]);
   const [newTag, setNewTag] = useState("");
-  const [prompt, setPrompt] = useState<Prompt>({
-    title: "",
-    description: "",
-    content: "",
-    version: "1.0.0",
-    token_count: 0,
-    is_favorite: false,
-    model: "gpt-4",
-    temperature: 0.7,
-    max_tokens: 2000,
-    prompt_tags: [],
-    category_id: null,
-    system_prompt: "",
-    user_prompt: "",
-  } as Prompt);
+  const [prompt, setPrompt] = useState<Prompt>(createEmptyPrompt);
+  const [savedSnapshot, setSavedSnapshot] = useState<EditorSnapshot | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [showVersionHistory, setShowVersionHistory] = useState(false);
   const [versionHistory, setVersionHistory] = useState<PromptVersion[]>([]);
   const [isLoadingVersions, setIsLoadingVersions] = useState(false);
   const [isOptimizing, setIsOptimizing] = useState(false);
+  const [optimizeError, setOptimizeError] = useState<string | null>(null);
   const [previousSystemPrompt, setPreviousSystemPrompt] = useState<string | null>(null);
   const [showShareDialog, setShowShareDialog] = useState(false);
   const [shareUrl, setShareUrl] = useState<string>("");
   const [isSharing, setIsSharing] = useState(false);
   const [isSharingToDiscover, setIsSharingToDiscover] = useState(false);
+  const [isMetadataOpen, setIsMetadataOpen] = useState(false);
+  const [variableValues, setVariableValues] = useState<Record<string, string>>({});
+  const [showVariablePreview, setShowVariablePreview] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
     const getSession = async () => {
@@ -128,12 +155,12 @@ export function PromptEditor({ promptId, onSave, onDelete }: PromptEditorProps) 
       }
     };
 
-    getSession();
+    void getSession();
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
+    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession);
     });
 
     return () => subscription.unsubscribe();
@@ -142,15 +169,13 @@ export function PromptEditor({ promptId, onSave, onDelete }: PromptEditorProps) 
   useEffect(() => {
     const loadCategories = async () => {
       try {
-        const session = await supabase.auth.getSession();
-        if (!session.data.session?.user.id) {
-          console.error("No user session");
-          return;
-        }
+        const {
+          data: { session: currentSession },
+        } = await supabase.auth.getSession();
+        if (!currentSession?.user?.id) return;
 
-        const userId = session.data.session.user.id;
         try {
-          const categories = await getCategories(userId);
+          const categories = await getCategories(currentSession.user.id);
           setAvailableCategories(categories || []);
         } catch (error) {
           console.error("Error fetching categories:", error);
@@ -162,98 +187,193 @@ export function PromptEditor({ promptId, onSave, onDelete }: PromptEditorProps) 
       }
     };
 
-    loadCategories();
+    void loadCategories();
   }, [session?.user?.id]);
 
   useEffect(() => {
+    let active = true;
+
     const loadPrompt = async () => {
+      setOptimizeError(null);
+      setPreviousSystemPrompt(null);
+      setVariableValues({});
+      setShowVariablePreview(false);
+
       if (!promptId) {
-        setPrompt((prev) => ({
-          ...prev,
-          id: "",
-          user_id: "",
-          title: "",
-          description: "",
-          content: "",
-          system_prompt: "",
-          user_prompt: "",
-          version: "1.0.0",
-          token_count: 0,
-          performance: 0,
-          is_favorite: false,
-          category_id: null,
-          model: "gpt-4",
-          temperature: 0.7,
-          max_tokens: 2000,
-          prompt_tags: [],
-        }));
+        const empty = createEmptyPrompt();
+        if (active) {
+          setIsLoading(false);
+          setPrompt(empty);
+          setSavedSnapshot(null);
+        }
         return;
       }
 
       if (promptId === "new") {
-        const session = await supabase.auth.getSession();
-        if (!session.data.session?.user.id) {
+        const {
+          data: { session: currentSession },
+        } = await supabase.auth.getSession();
+        if (!currentSession?.user?.id) {
+          if (active) {
+            setIsLoading(false);
+          }
           toast.error("Please login first");
           return;
         }
 
-        setPrompt((prev) => ({
-          ...prev,
-          id: "",
-          user_id: "",
-          title: "",
-          description: "",
-          content: "",
-          system_prompt: "",
-          user_prompt: "",
-          version: "1.0.0",
-          token_count: 0,
-          performance: 0,
-          is_favorite: false,
-          category_id: availableCategories.length > 0 ? availableCategories[0].id : null,
-          model: "gpt-4",
-          temperature: 0.7,
-          max_tokens: 2000,
-          prompt_tags: [],
-        }));
+        const blank = createEmptyPrompt();
+        if (active) {
+          setIsLoading(false);
+          setPrompt(blank);
+          setSavedSnapshot(buildEditorSnapshot(blank));
+        }
         return;
       }
 
       setIsLoading(true);
       try {
         const data = await getPromptById(promptId);
-        setPrompt(data);
+        if (active) {
+          const normalizedData: Prompt = {
+            ...data,
+            title: data.title ?? "",
+            description: data.description ?? "",
+            content: data.content ?? "",
+            system_prompt: data.system_prompt ?? "",
+            user_prompt: data.user_prompt ?? "",
+          };
+          setPrompt(normalizedData);
+          setSavedSnapshot(buildEditorSnapshot(normalizedData));
+        }
       } catch (error) {
         console.error("Error loading prompt:", error);
         toast.error("Failed to load prompt");
       } finally {
-        setIsLoading(false);
+        if (active) {
+          setIsLoading(false);
+        }
       }
     };
 
     const loadTags = async () => {
       try {
         const tags = await getTags();
-        setAvailableTags(tags);
+        if (active) {
+          setAvailableTags(tags);
+        }
       } catch (error) {
         console.error("Error loading tags:", error);
-        toast.error("Failed to load tags");
       }
     };
 
-    loadPrompt();
-    loadTags();
-  }, [promptId, availableCategories]);
+    void loadPrompt();
+    void loadTags();
+
+    return () => {
+      active = false;
+    };
+  }, [promptId, resetKey]);
+
+  const calculateTokens = useCallback(() => {
+    const systemTokens = countTokens(prompt.system_prompt || "");
+    const userTokens = countTokens(prompt.user_prompt || "");
+    const totalTokens = systemTokens + userTokens;
+
+    setPrompt((prev) => {
+      if (prev.token_count === totalTokens && prev.system_tokens === systemTokens && prev.user_tokens === userTokens) {
+        return prev;
+      }
+      return {
+        ...prev,
+        token_count: totalTokens,
+        system_tokens: systemTokens,
+        user_tokens: userTokens,
+      };
+    });
+  }, [prompt.system_prompt, prompt.user_prompt]);
+
+  useEffect(() => {
+    calculateTokens();
+  }, [calculateTokens]);
+
+  const isDirty = useMemo(() => {
+    if (!promptId || isLoading || !savedSnapshot) return false;
+    const current = buildEditorSnapshot(prompt);
+    return (
+      current.title !== savedSnapshot.title ||
+      current.description !== savedSnapshot.description ||
+      current.system_prompt !== savedSnapshot.system_prompt ||
+      current.user_prompt !== savedSnapshot.user_prompt ||
+      current.category_id !== savedSnapshot.category_id ||
+      current.tagIds !== savedSnapshot.tagIds
+    );
+  }, [promptId, isLoading, savedSnapshot, prompt]);
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
+
+  useEffect(() => {
+    if (!isDirty) return;
+
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [isDirty]);
+
+  const detectedVariables = useMemo(
+    () => extractPromptVariables(prompt.system_prompt || "", prompt.user_prompt || ""),
+    [prompt.system_prompt, prompt.user_prompt]
+  );
+
+  const filledSystemPrompt = useMemo(() => substitutePromptVariables(prompt.system_prompt || "", variableValues), [prompt.system_prompt, variableValues]);
+
+  const filledUserPrompt = useMemo(() => substitutePromptVariables(prompt.user_prompt || "", variableValues), [prompt.user_prompt, variableValues]);
+
+  const buildCombinedPrompt = useCallback((systemText: string, userText: string) => {
+    if (systemText && userText) {
+      return `${systemText}\n\n${userText}`;
+    }
+    return systemText || userText || "";
+  }, []);
+
+  const handleCopyText = async (id: string, text: string, successMessage: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 1800);
+      toast.success(successMessage);
+    } catch {
+      toast.error("Failed to copy to clipboard");
+    }
+  };
 
   const handleCopyContent = () => {
-    const combinedPrompt = `System: ${prompt.system_prompt}\n\nUser: ${prompt.user_prompt}`;
-    navigator.clipboard.writeText(combinedPrompt);
+    const combinedPrompt = `System: ${filledSystemPrompt}\n\nUser: ${filledUserPrompt}`;
+    void navigator.clipboard.writeText(combinedPrompt);
     trackPromptCopied("dashboard");
     toast.success("Content copied to clipboard");
   };
 
+  const handleCopyFilledPrompt = () => {
+    const combined = buildCombinedPrompt(filledSystemPrompt, filledUserPrompt);
+    void navigator.clipboard.writeText(combined);
+    trackPromptCopied("dashboard");
+    toast.success("Filled prompt copied to clipboard");
+  };
+
   const handleSave = async () => {
-    if (!prompt.title || !prompt.system_prompt) {
+    const safeTitle = prompt.title ?? "";
+    const safeDescription = prompt.description ?? "";
+    const safeContent = prompt.content ?? "";
+    const safeSystemPrompt = prompt.system_prompt ?? "";
+    const safeUserPrompt = prompt.user_prompt ?? "";
+
+    if (!safeTitle.trim() || !safeSystemPrompt.trim()) {
       toast.error("Title and system prompt are required");
       return;
     }
@@ -268,20 +388,21 @@ export function PromptEditor({ promptId, onSave, onDelete }: PromptEditorProps) 
 
     try {
       setIsSaving(true);
-      const systemTokens = countTokens(prompt.system_prompt || "");
-      const userTokens = countTokens(prompt.user_prompt || "");
+      const systemTokens = countTokens(safeSystemPrompt);
+      const userTokens = countTokens(safeUserPrompt);
       const totalTokens = systemTokens + userTokens;
-      let nextVersion = prompt.version;
+      let nextVersion = prompt.version || "1.0.0";
 
       if (promptId && promptId !== "new") {
         const { data: currentPrompt } = await supabase.from("prompts").select("system_prompt, user_prompt, version").eq("id", promptId).single();
 
-        const contentChanged = currentPrompt && (currentPrompt.system_prompt !== prompt.system_prompt || currentPrompt.user_prompt !== prompt.user_prompt);
+        const contentChanged =
+          currentPrompt && ((currentPrompt.system_prompt ?? "") !== safeSystemPrompt || (currentPrompt.user_prompt ?? "") !== safeUserPrompt);
 
-        if (contentChanged && currentPrompt?.version === prompt.version) {
-          const [major, minor, patch] = prompt.version.split(".").map(Number);
+        if (contentChanged && currentPrompt?.version === nextVersion) {
+          const [major = 1, minor = 0, patch = 0] = nextVersion.split(".").map((part) => Number.parseInt(part, 10) || 0);
           nextVersion = `${major}.${minor}.${patch + 1}`;
-          toast.info(`Content changed, version automatically incremented to ${nextVersion}`);
+          toast.info(`Content changed, version automatically incremented to v${nextVersion}`);
         }
 
         if (currentPrompt?.version !== nextVersion) {
@@ -290,41 +411,38 @@ export function PromptEditor({ promptId, onSave, onDelete }: PromptEditorProps) 
           const versions = existingVersions?.map((v) => v.version) || [];
           if (versions.includes(nextVersion)) {
             const requestedVersion = nextVersion;
-            const [major, minor, patch] = nextVersion.split(".").map(Number);
+            const [major = 1, minor = 0, patch = 0] = nextVersion.split(".").map((part) => Number.parseInt(part, 10) || 0);
             let newPatch = patch;
             do {
               newPatch++;
               nextVersion = `${major}.${minor}.${newPatch}`;
             } while (versions.includes(nextVersion));
 
-            toast.info(`Version ${requestedVersion} already exists, automatically incremented to ${nextVersion}`);
+            toast.info(`Version ${requestedVersion} already exists, automatically incremented to v${nextVersion}`);
           }
-        }
 
-        if (currentPrompt?.version !== nextVersion) {
           const { error: versionError } = await supabase.from("prompt_versions").insert({
             prompt_id: promptId,
             version: currentPrompt?.version,
-            content: prompt.content,
-            system_prompt: currentPrompt?.system_prompt,
-            user_prompt: currentPrompt?.user_prompt,
+            content: safeContent,
+            system_prompt: currentPrompt?.system_prompt ?? "",
+            user_prompt: currentPrompt?.user_prompt ?? "",
             token_count: totalTokens,
             created_by: currentSession.user.id,
           });
 
           if (versionError) throw versionError;
         }
-
-        if (nextVersion !== prompt.version) {
-          setPrompt((prev) => ({ ...prev, version: nextVersion }));
-        }
       }
 
-      const promptData = {
+      const nextPromptState: Prompt = {
         ...prompt,
+        title: safeTitle,
+        description: safeDescription,
+        content: safeContent,
+        system_prompt: safeSystemPrompt,
+        user_prompt: safeUserPrompt,
         version: nextVersion,
-        id: promptId === "new" ? uuidv4() : promptId,
-        user_id: currentSession.user.id,
         token_count: totalTokens,
         system_tokens: systemTokens,
         user_tokens: userTokens,
@@ -332,14 +450,24 @@ export function PromptEditor({ promptId, onSave, onDelete }: PromptEditorProps) 
         performance: prompt.performance || 0,
       };
 
+      const promptData = {
+        ...nextPromptState,
+        id: promptId === "new" ? uuidv4() : (promptId as string),
+        user_id: currentSession.user.id,
+      };
+
       if (promptId === "new") {
         const newPrompt = await createPrompt(promptData);
+        setPrompt({ ...nextPromptState, id: newPrompt.id, user_id: currentSession.user.id });
+        setSavedSnapshot(buildEditorSnapshot(nextPromptState));
         trackPromptCreated("dashboard");
         toast.success("Prompt created successfully");
         onSave?.(newPrompt.id);
-      } else {
-        const { id, created_at, updated_at, ...updateData } = promptData;
+      } else if (promptId) {
+        const { id: _id, created_at: _createdAt, updated_at: _updatedAt, ...updateData } = promptData;
         await updatePrompt(promptId, updateData);
+        setPrompt(nextPromptState);
+        setSavedSnapshot(buildEditorSnapshot(nextPromptState));
         trackPromptUpdated("dashboard");
         toast.success("Prompt updated successfully");
         onSave?.(promptId);
@@ -353,11 +481,12 @@ export function PromptEditor({ promptId, onSave, onDelete }: PromptEditorProps) 
   };
 
   const handleDelete = async () => {
-    if (!promptId) return;
+    if (!promptId || promptId === "new") return;
 
     try {
       setIsDeleting(true);
       await deletePrompt(promptId);
+      setSavedSnapshot(null);
       toast.success("Prompt deleted successfully");
       onDelete?.();
     } catch (error) {
@@ -369,77 +498,12 @@ export function PromptEditor({ promptId, onSave, onDelete }: PromptEditorProps) 
     }
   };
 
-  const handleAddTag = async () => {
-    if (!newTag.trim()) return;
-
-    try {
-      const tag = await createTag(newTag.trim());
-      if (promptId) {
-        await addTagToPrompt(promptId, tag.id);
-      }
-      setAvailableTags([...availableTags, tag]);
-      setNewTag("");
-      toast.success("Tag added successfully");
-    } catch (error) {
-      console.error("Error adding tag:", error);
-      toast.error("Failed to add tag");
-    }
-  };
-
-  const createOrUpdatePrompt = async (promptData: Prompt) => {
-    if (promptId) {
-      await updatePrompt(promptId, promptData);
-    } else {
-      await createPrompt(promptData);
-    }
-  };
-
-  const calculateTokens = useCallback(() => {
-    const systemTokens = countTokens(prompt.system_prompt || "");
-    const userTokens = countTokens(prompt.user_prompt || "");
-    const totalTokens = systemTokens + userTokens;
-
-    setPrompt((prev) => ({
-      ...prev,
-      token_count: totalTokens,
-      system_tokens: systemTokens,
-      user_tokens: userTokens,
-    }));
-  }, [prompt.system_prompt, prompt.user_prompt]);
-
-  useEffect(() => {
-    calculateTokens();
-  }, [calculateTokens]);
-
-  const renderCategorySelect = () => (
-    <Select
-      value={prompt.category_id || "none"}
-      onValueChange={(value) => {
-        const newCategoryId = value === "none" ? null : value;
-        setPrompt((prev) => ({ ...prev, category_id: newCategoryId }));
-      }}
-    >
-      <SelectTrigger className="w-full hover:border-gray-300">
-        <SelectValue placeholder="All Prompts" />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value="none">All Prompts</SelectItem>
-        {availableCategories.map((category) => (
-          <SelectItem key={category.id} value={category.id}>
-            {category.name}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-
   const fetchVersionHistory = async () => {
     if (!promptId || promptId === "new") return;
 
     setIsLoadingVersions(true);
     try {
       const { data, error } = await supabase.rpc("get_prompt_versions", { p_prompt_id: promptId });
-
       if (error) throw error;
       setVersionHistory(data || []);
     } catch (error) {
@@ -453,40 +517,41 @@ export function PromptEditor({ promptId, onSave, onDelete }: PromptEditorProps) 
   const restoreVersion = (version: PromptVersion) => {
     setPrompt((prev) => ({
       ...prev,
-      content: version.content,
-      system_prompt: version.system_prompt,
-      user_prompt: version.user_prompt,
+      title: prev.title ?? "",
+      description: prev.description ?? "",
+      content: version.content ?? "",
+      system_prompt: version.system_prompt ?? "",
+      user_prompt: version.user_prompt ?? "",
     }));
     setShowVersionHistory(false);
-    toast.success("Version restored");
+    toast.success(`Restored content from v${version.version}. Click Save to persist.`);
   };
 
-  const handleOpenInChatGPT = () => {
-    const content = `${prompt.system_prompt ? prompt.system_prompt + "\n\n" : ""}${prompt.user_prompt}`;
-    const maxLength = 2000; // Set a safe URL length limit
-
-    if (encodeURIComponent(content).length > maxLength) {
-      // If content is too long, can send partial content or prompt user
-      const truncatedContent = content.slice(0, maxLength);
-      window.open(`https://chat.openai.com/?prompt=${encodeURIComponent(truncatedContent)}...`, "_blank");
-      toast.error("Prompt content was truncated due to length limitations");
-    } else {
-      window.open(`https://chat.openai.com/?prompt=${encodeURIComponent(content)}`, "_blank");
+  const handleOpenInAI = async (platform: "chatgpt" | "claude") => {
+    const content = buildCombinedPrompt(filledSystemPrompt, filledUserPrompt);
+    if (!content.trim()) {
+      toast.error("Enter a prompt first");
+      return;
     }
-  };
 
-  const handleOpenInClaude = () => {
-    const content = `${prompt.system_prompt ? prompt.system_prompt + "\n\n" : ""}${prompt.user_prompt}`;
-    const maxLength = 2000; // Set a safe URL length limit
+    const targetUrl =
+      platform === "chatgpt" ? `https://chatgpt.com/?q=${encodeURIComponent(content)}` : `https://claude.ai/new?q=${encodeURIComponent(content)}`;
 
-    if (encodeURIComponent(content).length > maxLength) {
-      // If content is too long, can send partial content or prompt user
-      const truncatedContent = content.slice(0, maxLength);
-      window.open(`https://claude.ai/new?q=${encodeURIComponent(truncatedContent)}...`, "_blank");
-      toast.error("Prompt content was truncated due to length limitations");
-    } else {
-      window.open(`https://claude.ai/new?q=${encodeURIComponent(content)}`, "_blank");
+    const fallbackUrl = platform === "chatgpt" ? "https://chatgpt.com/" : "https://claude.ai/new";
+    const label = platform === "chatgpt" ? "ChatGPT" : "Claude";
+
+    if (targetUrl.length <= 2000) {
+      window.open(targetUrl, "_blank", "noopener,noreferrer");
+      return;
     }
+
+    try {
+      await navigator.clipboard.writeText(content);
+      toast.info(`Prompt copied to clipboard — press Cmd/Ctrl+V in ${label} to paste.`);
+    } catch {
+      toast.error("Prompt is too long for URL launch. Copy it manually before pasting.");
+    }
+    window.open(fallbackUrl, "_blank", "noopener,noreferrer");
   };
 
   const handleOptimizeSystemPrompt = async () => {
@@ -495,12 +560,14 @@ export function PromptEditor({ promptId, onSave, onDelete }: PromptEditorProps) 
       return;
     }
 
+    setOptimizeError(null);
+    const snapshotBeforeOptimize = prompt.system_prompt;
+
     try {
       setIsOptimizing(true);
-      setPreviousSystemPrompt(prompt.system_prompt);
-
       const optimizedPrompt = await optimizeSystemPrompt(prompt.system_prompt);
 
+      setPreviousSystemPrompt(snapshotBeforeOptimize);
       setPrompt((prev) => ({
         ...prev,
         system_prompt: optimizedPrompt,
@@ -510,90 +577,33 @@ export function PromptEditor({ promptId, onSave, onDelete }: PromptEditorProps) 
       toast.success("System prompt optimized successfully");
     } catch (error) {
       console.error("Error optimizing system prompt:", error);
-      toast.error("Failed to optimize system prompt");
+      const message = getErrorMessage(error, "Failed to optimize system prompt");
+      setOptimizeError(message);
+      toast.error(message);
     } finally {
       setIsOptimizing(false);
     }
   };
 
   const handleUndoOptimization = () => {
-    if (previousSystemPrompt) {
+    if (previousSystemPrompt !== null) {
       setPrompt((prev) => ({
         ...prev,
         system_prompt: previousSystemPrompt,
       }));
       setPreviousSystemPrompt(null);
+      setOptimizeError(null);
       toast.success("Optimization undone");
     }
   };
 
-  const renderSystemPromptSection = () => (
-    <div>
-      <div className="flex items-center justify-between mb-1">
-        <Label>System Prompt</Label>
-        <div className="flex items-center space-x-2">
-          {previousSystemPrompt && (
-            <Button variant="outline" size="sm" onClick={handleUndoOptimization} className="h-7 px-2 text-xs focus-visible:ring-0 focus-visible:ring-offset-0">
-              Undo Optimization
-            </Button>
-          )}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleOptimizeSystemPrompt}
-            disabled={isOptimizing || !prompt.system_prompt}
-            className="h-7 px-2 text-xs flex items-center gap-1 bg-linear-to-r from-purple-50 to-indigo-50 border-purple-200 hover:from-purple-100 hover:to-indigo-100 hover:border-purple-300 transition-all duration-200 shadow-xs focus-visible:ring-0 focus-visible:ring-offset-0"
-          >
-            {isOptimizing ? (
-              <>
-                <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-purple-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                  <path
-                    className="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                  ></path>
-                </svg>
-                <span className="text-purple-700">Optimizing...</span>
-              </>
-            ) : (
-              <>
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="text-purple-600"
-                >
-                  <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
-                </svg>
-                <span className="text-purple-700 font-medium">AI Optimize</span>
-              </>
-            )}
-          </Button>
-        </div>
-      </div>
-      <Textarea
-        value={prompt.system_prompt}
-        onChange={(e) => setPrompt({ ...prompt, system_prompt: e.target.value })}
-        placeholder="Enter system prompt..."
-        className="h-64 font-mono resize-y min-h-48 focus:border-primary hover:border-gray-300 transition-colors"
-      />
-    </div>
-  );
-
   const handleShare = async () => {
-    if (!promptId || !session?.user?.id) return;
+    if (!promptId || promptId === "new" || !session?.user?.id) return;
 
     try {
       setIsSharing(true);
-      const { shareUrl } = await createShareLink(promptId, session.user.id);
-      setShareUrl(shareUrl);
+      const { shareUrl: url } = await createShareLink(promptId, session.user.id);
+      setShareUrl(url);
       setShowShareDialog(true);
       trackPromptShared("private_link");
     } catch (error) {
@@ -605,7 +615,7 @@ export function PromptEditor({ promptId, onSave, onDelete }: PromptEditorProps) 
   };
 
   const handleCopyShareLink = () => {
-    navigator.clipboard.writeText(shareUrl);
+    void navigator.clipboard.writeText(shareUrl);
     trackShareLinkCopied("private_link");
     toast.success("Share link copied to clipboard");
   };
@@ -630,573 +640,721 @@ export function PromptEditor({ promptId, onSave, onDelete }: PromptEditorProps) 
     }
   };
 
+  const selectedCategoryName = useMemo(() => {
+    if (!prompt.category_id) return "Uncategorized";
+    return availableCategories.find((c) => c.id === prompt.category_id)?.name || "Uncategorized";
+  }, [availableCategories, prompt.category_id]);
+
+  const curlSnippet =
+    promptId && promptId !== "new"
+      ? `curl --location 'https://api.promplify.com/prompts/${promptId}' \\\n  --header 'Authorization: Bearer $PROMPLIFY_API_TOKEN'`
+      : "";
+
   if (isLoading) {
     return (
-      <div className="flex-1 h-full bg-gray-50 p-4">
-        <div className="space-y-4">
-          <div className="bg-white p-4 rounded-lg">
-            <Skeleton className="h-8 w-1/4 mb-4 animate-pulse" />
-            <Skeleton className="h-40 w-full mb-4 animate-pulse" />
-            <Skeleton className="h-40 w-full animate-pulse" />
-          </div>
-          <div className="bg-white p-4 rounded-lg">
-            <Skeleton className="h-8 w-1/3 mb-4 animate-pulse" />
-            <div className="grid grid-cols-2 gap-4">
-              <Skeleton className="h-32 w-full animate-pulse" />
-              <Skeleton className="h-32 w-full animate-pulse" />
-            </div>
+      <div className="flex-1 h-full bg-[#FAFAFB] p-4 sm:p-6">
+        <div className="max-w-5xl mx-auto space-y-4">
+          <div className="bg-white border border-zinc-200 p-5 rounded-xl space-y-4">
+            <Skeleton className="h-9 w-1/2 animate-pulse" />
+            <Skeleton className="h-48 w-full animate-pulse" />
+            <Skeleton className="h-36 w-full animate-pulse" />
           </div>
         </div>
       </div>
     );
   }
 
-  // Add empty state when no prompt is selected
   if (!promptId) {
     return (
-      <div className="flex flex-1 items-center justify-center bg-gray-50 p-4">
-        <div className="mx-auto max-w-md rounded-lg border border-dashed border-gray-200 bg-white p-8 text-center shadow-xs">
-          <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 mx-auto text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={1.5}
-              d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
-            />
-          </svg>
-          <h2 className="text-sm font-semibold text-gray-900">Choose a prompt</h2>
-          <p className="mt-1 text-sm text-gray-500">Select a prompt from the list or create a new one to get started.</p>
+      <div className="flex flex-1 h-full items-center justify-center bg-[#FAFAFB] p-6">
+        <div className="mx-auto max-w-md rounded-xl border border-dashed border-zinc-200 bg-white p-8 text-center">
+          <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-lg bg-[#F5F3FF] border border-[#DDD6FE] text-[#4C1D95]">
+            <Sparkles className="h-5 w-5" />
+          </div>
+          <h2 className="text-sm font-semibold text-zinc-950">Choose a prompt</h2>
+          <p className="mt-1 text-sm text-zinc-500">Select a prompt from the sidebar or create a new one to start editing.</p>
         </div>
       </div>
     );
   }
 
+  const isSavedPrompt = Boolean(promptId && promptId !== "new");
+  const hasFilledValues = Object.values(variableValues).some((v) => Boolean(v));
+
   return (
-    <div className="flex-1 h-full bg-gray-50 flex flex-col">
-      <div className="z-10 flex flex-col items-start gap-2 border-b border-gray-200 bg-white p-2 sm:flex-row sm:items-center sm:justify-between sm:gap-0 sm:p-3">
-        <div className="flex items-center space-x-2 sm:space-x-4 w-full sm:w-auto">
-          <h2 className="font-medium text-sm sm:text-base truncate">{prompt.title || "New Prompt"}</h2>
-          <div className="flex items-center space-x-1">
-            <Dialog open={showVersionHistory} onOpenChange={setShowVersionHistory}>
-              <DialogTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="group flex items-center gap-1.5 hover:bg-gray-100 px-2 py-1 h-auto"
-                  onClick={() => {
-                    fetchVersionHistory();
-                  }}
-                  disabled={!promptId || promptId === "new"}
-                >
-                  <div className="flex items-center gap-1">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border border-purple-200 text-purple-700">
-                      Version {prompt.version}
-                    </span>
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="text-gray-400 group-hover:text-gray-600 transition-colors"
-                    >
-                      <path d="M12 20v-6M6 20V10M18 20V4" />
-                    </svg>
-                  </div>
-                  <span className="text-xs text-gray-400 group-hover:text-gray-600 transition-colors">View History</span>
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-2xl">
-                <DialogHeader>
-                  <DialogTitle>Version History</DialogTitle>
-                </DialogHeader>
-                <div className="max-h-[60vh] overflow-y-auto">
-                  {isLoadingVersions ? (
-                    <div className="space-y-4">
-                      {[1, 2, 3].map((i) => (
-                        <div key={i} className="animate-pulse">
-                          <div className="h-6 bg-gray-200 rounded w-1/4 mb-2"></div>
-                          <div className="h-20 bg-gray-200 rounded w-full"></div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : versionHistory.length === 0 ? (
-                    <div className="text-center py-8 text-gray-500">No version history available</div>
-                  ) : (
-                    <div className="space-y-6">
-                      {versionHistory.map((version, index) => (
-                        <div key={index} className="border rounded-lg p-4 hover:border-gray-300 transition-colors">
-                          <div className="flex items-center justify-between mb-4">
-                            <div className="flex items-center gap-3">
-                              <span className="inline-flex items-center px-2.5 py-1 rounded-md text-sm font-medium bg-purple-100 text-purple-800">
-                                v{version.version}
-                              </span>
-                              <div className="flex items-center gap-2">
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-blue-100 text-blue-800">
-                                  {version.token_count} tokens
-                                </span>
-                                <time className="text-sm text-gray-500" dateTime={version.created_at}>
-                                  {new Date(version.created_at).toLocaleString()}
-                                </time>
-                              </div>
-                            </div>
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              onClick={() => restoreVersion(version)}
-                              className="gap-1.5 text-gray-600 hover:text-gray-900 h-8 flex items-center"
-                            >
-                              <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                width="14"
-                                height="14"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                className="relative -top-px mt-[7px]"
-                              >
-                                <path d="m3 2 1.3 12.4a2 2 0 0 0 2 1.6h11.4a2 2 0 0 0 2-1.6L21 2" />
-                                <path d="M12 10v6" />
-                                <path d="m8.7 12 3.3 3 3.3-3" />
-                              </svg>
-                              Restore this version
-                            </Button>
-                          </div>
-                          <div className="space-y-3">
-                            {version.system_prompt && (
-                              <div className="space-y-1.5">
-                                <div className="flex items-center gap-2">
-                                  <Label className="text-xs font-medium text-gray-700">System Prompt</Label>
-                                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-xs font-medium bg-gray-100 text-gray-600">
-                                    System
-                                  </span>
-                                </div>
-                                <div className="bg-gray-50 p-3 rounded-md text-sm font-mono border border-gray-100">{version.system_prompt}</div>
-                              </div>
-                            )}
-                            <div className="space-y-1.5">
-                              <div className="flex items-center gap-2">
-                                <Label className="text-xs font-medium text-gray-700">User Prompt</Label>
-                                <span className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-xs font-medium bg-green-100 text-green-700">User</span>
-                              </div>
-                              <div className="bg-gray-50 p-3 rounded-md text-sm font-mono border border-gray-100">{version.user_prompt}</div>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </DialogContent>
-            </Dialog>
-            <div className="w-px h-4 bg-gray-300 mx-2"></div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setShowDeleteDialog(true)}
-              disabled={!promptId || promptId === "new" || isDeleting}
-              className="text-gray-400 hover:text-red-600 hover:bg-red-50 px-2 py-1 h-auto text-xs"
-            >
-              <Trash2 size={14} />
-              {isDeleting ? "Deleting..." : "Delete"}
-            </Button>
-          </div>
+    <div className="flex-1 h-full bg-[#FAFAFB] flex flex-col overflow-hidden">
+      {/* Compact Workbench Action Bar */}
+      <div className="z-10 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 bg-white px-4 sm:px-6 py-2.5">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <button
+            type="button"
+            onClick={() => {
+              if (!isSavedPrompt) return;
+              setShowVersionHistory(true);
+              void fetchVersionHistory();
+            }}
+            disabled={!isSavedPrompt}
+            title={isSavedPrompt ? "View version history" : "Save prompt to track versions"}
+            className="inline-flex items-center gap-1 rounded-full bg-[#F5F3FF] border border-[#DDD6FE] px-2.5 py-0.5 text-xs font-mono font-medium text-[#4C1D95] transition-colors hover:bg-[#EDE9FE] disabled:opacity-75 disabled:cursor-default cursor-pointer"
+          >
+            <span>v{prompt.version || "1.0.0"}</span>
+            {isSavedPrompt && <History className="h-3 w-3 opacity-75" />}
+          </button>
+
+          <span
+            className="hidden sm:inline-flex items-center rounded-full border border-zinc-200 bg-[#FAFAFB] px-2.5 py-0.5 text-xs font-mono text-zinc-600"
+            title={`System: ${prompt.system_tokens || 0} + User: ${prompt.user_tokens || 0}`}
+          >
+            {prompt.token_count || 0} tokens
+          </span>
+
+          {isDirty && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-xs font-medium text-amber-800">
+              <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+              Unsaved
+            </span>
+          )}
         </div>
-        <div className="flex items-center space-x-1 sm:space-x-2 w-full sm:w-auto flex-wrap">
+
+        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="group focus-visible:ring-0 focus-visible:ring-offset-0 text-xs sm:text-sm h-8 sm:h-9 px-2 sm:px-3">
-                <span className="hidden sm:inline">Try in AI</span>
-                <span className="sm:hidden">AI</span>
-                <ExternalLink className="w-3 h-3 ml-1 opacity-50 group-hover:opacity-100 transition-opacity" />
+              <Button variant="outline" size="sm" className="h-8 px-2.5 text-xs border-zinc-200 bg-white text-zinc-800 hover:bg-zinc-50 shadow-none">
+                <span>Try in AI</span>
+                <ExternalLink className="w-3 h-3 ml-1.5 text-zinc-400" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={handleOpenInChatGPT} className="gap-2 cursor-pointer">
+            <DropdownMenuContent align="end" className="bg-white border-zinc-200">
+              <DropdownMenuItem onClick={() => void handleOpenInAI("chatgpt")} className="gap-2 cursor-pointer">
                 <Bot aria-hidden="true" className="h-4 w-4" />
                 ChatGPT
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={handleOpenInClaude} className="gap-2 cursor-pointer">
+              <DropdownMenuItem onClick={() => void handleOpenInAI("claude")} className="gap-2 cursor-pointer">
                 <SiClaude aria-hidden="true" className="h-4 w-4" />
                 Claude
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+
           <Button
             variant="outline"
             size="sm"
             onClick={handleCopyContent}
-            className="group focus-visible:ring-0 focus-visible:ring-offset-0 text-xs sm:text-sm h-8 sm:h-9 px-2 sm:px-3"
+            className="h-8 px-2.5 text-xs border-zinc-200 bg-white text-zinc-800 hover:bg-zinc-50 shadow-none"
           >
-            <Copy size={14} className="sm:mr-1" />
+            <Copy size={13} className="sm:mr-1.5 text-zinc-500" />
             <span className="hidden sm:inline">Copy</span>
           </Button>
+
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="outline"
                 size="sm"
-                disabled={!promptId || promptId === "new" || isSharing || isSharingToDiscover}
-                className="group focus-visible:ring-0 focus-visible:ring-offset-0 text-xs sm:text-sm h-8 sm:h-9 px-2 sm:px-3"
+                disabled={!isSavedPrompt || isSharing || isSharingToDiscover}
+                className="h-8 px-2.5 text-xs border-zinc-200 bg-white text-zinc-800 hover:bg-zinc-50 shadow-none"
               >
-                <Share2 size={14} className="sm:mr-1" />
+                <Share2 size={13} className="sm:mr-1.5 text-zinc-500" />
                 <span className="hidden sm:inline">{isSharing || isSharingToDiscover ? "Sharing..." : "Share"}</span>
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={handleShare} disabled={!promptId || promptId === "new" || isSharing} className="gap-2 cursor-pointer">
-                <Share2 size={16} />
-                Share
+            <DropdownMenuContent align="end" className="bg-white border-zinc-200">
+              <DropdownMenuItem onClick={handleShare} disabled={!isSavedPrompt || isSharing} className="gap-2 cursor-pointer">
+                <Share2 size={14} />
+                Create Share Link
               </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={handleShareToDiscover}
-                disabled={!promptId || promptId === "new" || isSharingToDiscover}
-                className="gap-2 cursor-pointer"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M7 10v12"></path>
-                  <path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2h0a3.13 3.13 0 0 1 3 3.88Z"></path>
-                </svg>
+              <DropdownMenuItem onClick={handleShareToDiscover} disabled={!isSavedPrompt || isSharingToDiscover} className="gap-2 cursor-pointer">
+                <ExternalLink size={14} />
                 Share to Discover
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+
+          {isSavedPrompt && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowDeleteDialog(true)}
+              disabled={isDeleting}
+              className="h-8 px-2 text-xs text-zinc-500 hover:text-red-600 hover:bg-red-50"
+              aria-label="Delete prompt"
+              title="Delete prompt"
+            >
+              <Trash2 size={14} />
+            </Button>
+          )}
+
           <Button
-            variant="default"
             size="sm"
             onClick={handleSave}
             disabled={isSaving}
-            className="min-w-[70px] sm:min-w-[100px] text-xs sm:text-sm h-8 sm:h-9 px-2 sm:px-3"
+            className="h-8 px-3.5 text-xs font-medium bg-[#2C106A] hover:bg-[#1E0B4B] text-white shadow-none"
           >
-            <Save size={14} className="sm:mr-1" />
+            <Save size={13} className="mr-1.5" />
             {isSaving ? "Saving..." : "Save"}
           </Button>
         </div>
       </div>
 
+      {/* Scrollable Editor Surface (~75% First-Screen Focus on Title + Prompts) */}
+      <div className="flex-1 overflow-y-auto">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 sm:py-5 space-y-4">
+          {/* Primary Prompt Surface */}
+          <section className="bg-white border border-zinc-200 rounded-xl p-4 sm:p-5 space-y-4">
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="prompt-title" className="text-xs font-medium uppercase tracking-wider text-zinc-500">
+                  Prompt Title
+                </Label>
+                <span className="text-[11px] text-zinc-400">Required</span>
+              </div>
+              <Input
+                id="prompt-title"
+                type="text"
+                className="h-10 text-base font-semibold text-zinc-950 bg-white border-zinc-200 focus-visible:ring-[#2C106A]"
+                placeholder="e.g., PR Architecture Reviewer"
+                value={prompt.title}
+                onChange={(e) => setPrompt({ ...prompt, title: e.target.value })}
+              />
+            </div>
+
+            {/* System Prompt */}
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Label htmlFor="system-prompt" className="text-sm font-medium text-zinc-900">
+                    System Prompt
+                  </Label>
+                  <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[11px] font-mono text-zinc-600">{prompt.system_tokens || 0} tokens</span>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {previousSystemPrompt !== null && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleUndoOptimization}
+                      className="h-7 px-2.5 text-xs border-zinc-200 text-zinc-700 hover:bg-zinc-50 shadow-none"
+                    >
+                      <RotateCcw className="h-3 w-3 mr-1" />
+                      Undo
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleOptimizeSystemPrompt}
+                    disabled={isOptimizing || !prompt.system_prompt}
+                    className="h-7 px-2.5 text-xs border-[#DDD6FE] bg-[#F5F3FF] text-[#4C1D95] hover:bg-[#EDE9FE] shadow-none"
+                  >
+                    <Sparkles className={`h-3.5 w-3.5 mr-1 ${isOptimizing ? "animate-spin" : ""}`} />
+                    {isOptimizing ? "Optimizing..." : "AI Optimize"}
+                  </Button>
+                </div>
+              </div>
+
+              {optimizeError && (
+                <div role="alert" className="flex items-start justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="h-4 w-4 shrink-0 text-red-600 mt-0.5" />
+                    <span>{optimizeError}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setOptimizeError(null)}
+                    className="text-red-500 hover:text-red-700 cursor-pointer"
+                    aria-label="Dismiss optimization error"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
+
+              <Textarea
+                id="system-prompt"
+                value={prompt.system_prompt}
+                onChange={(e) => {
+                  if (optimizeError) setOptimizeError(null);
+                  setPrompt({ ...prompt, system_prompt: e.target.value });
+                }}
+                placeholder="Define the model role, constraints, and output format. Use {{variable_name}} for reusable placeholders..."
+                className="min-h-[220px] font-mono text-sm leading-relaxed border-zinc-200 bg-white text-zinc-950 focus-visible:ring-[#2C106A] resize-y"
+              />
+            </div>
+
+            {/* User Prompt */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Label htmlFor="user-prompt" className="text-sm font-medium text-zinc-900">
+                    User Prompt
+                  </Label>
+                  <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[11px] font-mono text-zinc-600">{prompt.user_tokens || 0} tokens</span>
+                </div>
+                <span className="text-[11px] text-zinc-400 hidden sm:inline">Supports Markdown, XML tags, and {"{{variables}}"}</span>
+              </div>
+              <Textarea
+                id="user-prompt"
+                value={prompt.user_prompt}
+                onChange={(e) => setPrompt({ ...prompt, user_prompt: e.target.value })}
+                placeholder="Optional user message template, e.g., Review this {{language}} snippet for {{service_name}}..."
+                className="min-h-[140px] font-mono text-sm leading-relaxed border-zinc-200 bg-white text-zinc-950 focus-visible:ring-[#2C106A] resize-y"
+              />
+            </div>
+          </section>
+
+          {/* Auto-Detected {{variables}} Interactive Bar */}
+          {detectedVariables.length > 0 && (
+            <section className="bg-white border border-zinc-200 rounded-xl p-4 space-y-3" aria-label="Template variables">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Braces className="h-4 w-4 text-[#4C1D95]" />
+                  <h3 className="text-sm font-semibold text-zinc-950">Variables ({detectedVariables.length})</h3>
+                  <span className="text-xs text-zinc-500 hidden sm:inline">Fill values to preview or copy without modifying the saved template.</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  {hasFilledValues && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setVariableValues({})}
+                      className="h-7 px-2 text-xs text-zinc-600 hover:text-zinc-950"
+                    >
+                      Clear
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowVariablePreview((prev) => !prev)}
+                    className="h-7 px-2.5 text-xs border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 shadow-none"
+                  >
+                    {showVariablePreview ? <EyeOff className="h-3.5 w-3.5 mr-1" /> : <Eye className="h-3.5 w-3.5 mr-1" />}
+                    {showVariablePreview ? "Hide Preview" : "Preview"}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleCopyFilledPrompt}
+                    className="h-7 px-2.5 text-xs border-[#DDD6FE] bg-[#F5F3FF] text-[#4C1D95] hover:bg-[#EDE9FE] shadow-none"
+                  >
+                    <Copy className="h-3.5 w-3.5 mr-1" />
+                    Copy Filled
+                  </Button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {detectedVariables.map((varName) => (
+                  <div key={varName} className="space-y-1">
+                    <Label htmlFor={`var-${varName}`} className="text-xs font-mono text-[#4C1D95]">
+                      {`{{${varName}}}`}
+                    </Label>
+                    <Input
+                      id={`var-${varName}`}
+                      value={variableValues[varName] || ""}
+                      onChange={(e) =>
+                        setVariableValues((prev) => ({
+                          ...prev,
+                          [varName]: e.target.value,
+                        }))
+                      }
+                      placeholder={`Value for ${varName}`}
+                      className="h-8 text-xs border-zinc-200 bg-white focus-visible:ring-[#2C106A]"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              {showVariablePreview && (
+                <div className="mt-2 space-y-2.5 rounded-lg border border-zinc-200 bg-[#FAFAFB] p-3">
+                  {filledSystemPrompt && (
+                    <div className="space-y-1">
+                      <div className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">System Preview</div>
+                      <pre className="whitespace-pre-wrap break-words font-mono text-xs text-zinc-800 bg-white border border-zinc-200 rounded-md p-2.5">
+                        {filledSystemPrompt}
+                      </pre>
+                    </div>
+                  )}
+                  {filledUserPrompt && (
+                    <div className="space-y-1">
+                      <div className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">User Preview</div>
+                      <pre className="whitespace-pre-wrap break-words font-mono text-xs text-zinc-800 bg-white border border-zinc-200 rounded-md p-2.5">
+                        {filledUserPrompt}
+                      </pre>
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* Collapsible Metadata & API Drawer */}
+          <Collapsible open={isMetadataOpen} onOpenChange={setIsMetadataOpen} className="bg-white border border-zinc-200 rounded-xl overflow-hidden">
+            <CollapsibleTrigger asChild>
+              <button
+                type="button"
+                className="w-full px-4 sm:px-5 py-3 flex items-center justify-between text-left hover:bg-[#FAFAFB] transition-colors cursor-pointer"
+              >
+                <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+                  <span className="text-sm font-semibold text-zinc-950">Metadata &amp; API</span>
+                  <span className="text-xs text-zinc-500 truncate">
+                    {selectedCategoryName} &middot; {prompt.prompt_tags?.length || 0} {prompt.prompt_tags?.length === 1 ? "tag" : "tags"} &middot; v
+                    {prompt.version || "1.0.0"}
+                  </span>
+                </div>
+                <ChevronDown className={`h-4 w-4 text-zinc-500 transition-transform duration-200 ${isMetadataOpen ? "rotate-180" : ""}`} />
+              </button>
+            </CollapsibleTrigger>
+
+            <CollapsibleContent className="border-t border-zinc-200 p-4 sm:p-5 space-y-5">
+              {/* Description */}
+              <div className="space-y-1.5">
+                <Label htmlFor="prompt-description" className="text-sm font-medium text-zinc-800">
+                  Description
+                </Label>
+                <Input
+                  id="prompt-description"
+                  type="text"
+                  className="border-zinc-200 bg-white focus-visible:ring-[#2C106A]"
+                  placeholder="Briefly describe the purpose of this prompt"
+                  value={prompt.description || ""}
+                  onChange={(e) => setPrompt({ ...prompt, description: e.target.value })}
+                />
+              </div>
+
+              {/* Category & Tags */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-medium text-zinc-800">Category</Label>
+                  <Select
+                    value={prompt.category_id || "none"}
+                    onValueChange={(value) => {
+                      const newCategoryId = value === "none" ? null : value;
+                      setPrompt((prev) => ({ ...prev, category_id: newCategoryId }));
+                    }}
+                  >
+                    <SelectTrigger className="w-full border-zinc-200 bg-white">
+                      <SelectValue placeholder="Uncategorized" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-white border-zinc-200">
+                      <SelectItem value="none">Uncategorized</SelectItem>
+                      {availableCategories.map((category) => (
+                        <SelectItem key={category.id} value={category.id}>
+                          {category.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="prompt-tag-input" className="text-sm font-medium text-zinc-800">
+                    Tags
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="prompt-tag-input"
+                      type="text"
+                      placeholder="Type to search or create tag..."
+                      value={newTag}
+                      onChange={(e) => setNewTag(e.target.value)}
+                      onKeyDown={async (e) => {
+                        if (e.key === "Enter" && newTag.trim()) {
+                          e.preventDefault();
+                          const trimmedTag = newTag.trim();
+                          const existingTag = availableTags.find((tag) => tag.name.toLowerCase() === trimmedTag.toLowerCase());
+
+                          try {
+                            if (existingTag) {
+                              if (!prompt.prompt_tags?.some((pt) => pt.tags.id === existingTag.id)) {
+                                setPrompt((prev) => ({
+                                  ...prev,
+                                  prompt_tags: [...(prev.prompt_tags || []), { tags: existingTag }],
+                                }));
+                                toast.success(`Added tag: ${existingTag.name}`);
+                              } else {
+                                toast.error("Tag already added");
+                              }
+                            } else {
+                              const newTagObj = await createTag(trimmedTag);
+                              setAvailableTags((prev) => [...prev, newTagObj]);
+                              setPrompt((prev) => ({
+                                ...prev,
+                                prompt_tags: [...(prev.prompt_tags || []), { tags: newTagObj }],
+                              }));
+                              toast.success(`Created and added tag: ${trimmedTag}`);
+                            }
+                            setNewTag("");
+                          } catch (error) {
+                            console.error("Error handling tag:", error);
+                            toast.error(getErrorMessage(error, "Failed to handle tag"));
+                          }
+                        }
+                      }}
+                      className="border-zinc-200 bg-white focus-visible:ring-[#2C106A]"
+                    />
+
+                    {newTag && (
+                      <div className="absolute z-20 w-full mt-1 bg-white border border-zinc-200 rounded-md shadow-lg max-h-48 overflow-auto">
+                        {availableTags
+                          .filter((tag) => tag.name.toLowerCase().includes(newTag.toLowerCase()) && !prompt.prompt_tags?.some((pt) => pt.tags.id === tag.id))
+                          .map((tag) => (
+                            <button
+                              key={tag.id}
+                              type="button"
+                              className="w-full px-3 py-2 text-left text-sm hover:bg-zinc-50 flex items-center justify-between cursor-pointer"
+                              onClick={() => {
+                                setPrompt((prev) => ({
+                                  ...prev,
+                                  prompt_tags: [...(prev.prompt_tags || []), { tags: tag }],
+                                }));
+                                setNewTag("");
+                                toast.success(`Added tag: ${tag.name}`);
+                              }}
+                            >
+                              <span>{tag.name}</span>
+                              <span className="text-xs text-zinc-400">Add</span>
+                            </button>
+                          ))}
+                        {newTag.trim() && !availableTags.some((tag) => tag.name.toLowerCase() === newTag.trim().toLowerCase()) && (
+                          <button
+                            type="button"
+                            className="w-full px-3 py-2 text-left text-sm hover:bg-zinc-50 flex items-center justify-between text-[#4C1D95] cursor-pointer"
+                            onClick={async () => {
+                              try {
+                                const newTagObj = await createTag(newTag.trim());
+                                setAvailableTags((prev) => [...prev, newTagObj]);
+                                setPrompt((prev) => ({
+                                  ...prev,
+                                  prompt_tags: [...(prev.prompt_tags || []), { tags: newTagObj }],
+                                }));
+                                setNewTag("");
+                                toast.success(`Created and added tag: ${newTag.trim()}`);
+                              } catch (error) {
+                                console.error("Error creating tag:", error);
+                                toast.error(getErrorMessage(error, "Failed to create tag"));
+                              }
+                            }}
+                          >
+                            <span>Create tag &ldquo;{newTag.trim()}&rdquo;</span>
+                            <span className="text-xs">Enter</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {prompt.prompt_tags && prompt.prompt_tags.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-1.5">
+                      {prompt.prompt_tags.map(({ tags }) => (
+                        <span
+                          key={tags.id}
+                          className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#F5F3FF] text-[#4C1D95] border border-[#DDD6FE]"
+                        >
+                          <span>{tags.name}</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPrompt((prev) => ({
+                                ...prev,
+                                prompt_tags: prev.prompt_tags?.filter((pt) => pt.tags.id !== tags.id),
+                              }));
+                            }}
+                            className="rounded-full p-0.5 hover:bg-[#DDD6FE] transition-colors cursor-pointer"
+                            aria-label={`Remove tag ${tags.name}`}
+                          >
+                            <X size={11} />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Prompt UUID & REST API Snippet */}
+              <div className="space-y-3 pt-2 border-t border-zinc-200">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-sm font-medium text-zinc-900">REST API Access &amp; Versioning</h4>
+                    <p className="text-xs text-zinc-500">SemVer increments automatically on content changes when you save.</p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={!isSavedPrompt}
+                    onClick={() => {
+                      setShowVersionHistory(true);
+                      void fetchVersionHistory();
+                    }}
+                    className="h-8 text-xs border-zinc-200 bg-white text-zinc-800 hover:bg-zinc-50 shadow-none"
+                  >
+                    <History className="h-3.5 w-3.5 mr-1.5 text-zinc-500" />
+                    Version History (v{prompt.version || "1.0.0"})
+                  </Button>
+                </div>
+
+                {isSavedPrompt ? (
+                  <div className="space-y-2.5">
+                    <div className="flex items-center gap-2">
+                      <Label htmlFor="prompt-uuid" className="text-xs text-zinc-500 shrink-0">
+                        Prompt UUID
+                      </Label>
+                      <Input id="prompt-uuid" value={promptId} readOnly className="h-8 font-mono text-xs bg-[#FAFAFB] border-zinc-200 text-zinc-800" />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void handleCopyText("uuid", promptId, "Prompt UUID copied")}
+                        className="h-8 px-2.5 text-xs border-zinc-200 bg-white shadow-none shrink-0"
+                      >
+                        {copiedId === "uuid" ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                      </Button>
+                    </div>
+
+                    <div className="rounded-lg bg-[#0F1117] border border-[#27272A] p-3">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-[11px] font-mono text-zinc-400">cURL</span>
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyText("curl", curlSnippet, "cURL snippet copied")}
+                          className="inline-flex items-center gap-1 text-[11px] text-zinc-300 hover:text-white cursor-pointer"
+                        >
+                          {copiedId === "curl" ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
+                          <span>{copiedId === "curl" ? "Copied" : "Copy"}</span>
+                        </button>
+                      </div>
+                      <pre className="overflow-x-auto font-mono text-xs text-zinc-100 leading-relaxed">{curlSnippet}</pre>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-xs text-zinc-500 rounded-lg border border-dashed border-zinc-200 bg-[#FAFAFB] p-3">
+                    Save this prompt first to generate its UUID, REST API cURL snippet, and version history.
+                  </p>
+                )}
+              </div>
+            </CollapsibleContent>
+          </Collapsible>
+        </div>
+      </div>
+
+      {/* Version History Modal */}
+      <Dialog open={showVersionHistory} onOpenChange={setShowVersionHistory}>
+        <DialogContent className="max-w-2xl bg-white border-zinc-200">
+          <DialogHeader>
+            <DialogTitle className="text-zinc-950">Version History</DialogTitle>
+          </DialogHeader>
+          <div className="max-h-[60vh] overflow-y-auto pr-1">
+            {isLoadingVersions ? (
+              <div className="space-y-4">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="space-y-2">
+                    <Skeleton className="h-6 w-1/4" />
+                    <Skeleton className="h-20 w-full" />
+                  </div>
+                ))}
+              </div>
+            ) : versionHistory.length === 0 ? (
+              <div className="text-center py-8 text-sm text-zinc-500">No previous versions recorded yet.</div>
+            ) : (
+              <div className="space-y-4">
+                {versionHistory.map((version, index) => (
+                  <div key={`${version.version}-${index}`} className="border border-zinc-200 rounded-lg p-4 hover:border-zinc-300 transition-colors">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                      <div className="flex items-center gap-2.5">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono font-medium bg-[#F5F3FF] text-[#4C1D95] border border-[#DDD6FE]">
+                          v{version.version}
+                        </span>
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono bg-zinc-100 text-zinc-700">
+                          {version.token_count} tokens
+                        </span>
+                        <time className="text-xs text-zinc-500" dateTime={version.created_at}>
+                          {new Date(version.created_at).toLocaleString()}
+                        </time>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => restoreVersion(version)}
+                        className="h-7 px-2.5 text-xs border-zinc-200 text-zinc-700 hover:text-zinc-950 hover:bg-zinc-50 shadow-none"
+                      >
+                        <RotateCcw className="h-3 w-3 mr-1" />
+                        Restore
+                      </Button>
+                    </div>
+                    <div className="space-y-2.5">
+                      {version.system_prompt && (
+                        <div className="space-y-1">
+                          <Label className="text-xs font-medium text-zinc-700">System Prompt</Label>
+                          <div className="bg-[#FAFAFB] p-2.5 rounded-md text-xs font-mono text-zinc-800 border border-zinc-200 whitespace-pre-wrap">
+                            {version.system_prompt}
+                          </div>
+                        </div>
+                      )}
+                      {version.user_prompt && (
+                        <div className="space-y-1">
+                          <Label className="text-xs font-medium text-zinc-700">User Prompt</Label>
+                          <div className="bg-[#FAFAFB] p-2.5 rounded-md text-xs font-mono text-zinc-800 border border-zinc-200 whitespace-pre-wrap">
+                            {version.user_prompt}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Prompt Dialog */}
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <AlertDialogContent>
+        <AlertDialogContent className="bg-white border-zinc-200">
           <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure you want to delete this prompt?</AlertDialogTitle>
-            <AlertDialogDescription>This action cannot be undone. This will permanently delete the prompt and all its associated data.</AlertDialogDescription>
+            <AlertDialogTitle className="text-zinc-950">Delete this prompt?</AlertDialogTitle>
+            <AlertDialogDescription className="text-zinc-600">
+              This action cannot be undone. This will permanently delete the prompt and all its version history.
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel asChild>
-              <Button variant="outline" className="border-gray-200 focus-visible:ring-0 focus-visible:ring-offset-0">
-                Cancel
-              </Button>
-            </AlertDialogCancel>
-            <AlertDialogAction asChild>
-              <Button onClick={handleDelete} className="bg-red-600 hover:bg-red-700 text-white" disabled={isDeleting}>
-                {isDeleting ? "Deleting..." : "Delete"}
-              </Button>
+            <AlertDialogCancel className="border-zinc-200">Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700 text-white" disabled={isDeleting}>
+              {isDeleting ? "Deleting..." : "Delete"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
+      {/* Share Link Dialog */}
       <Dialog open={showShareDialog} onOpenChange={setShowShareDialog}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md bg-white border-zinc-200">
           <DialogHeader>
-            <DialogTitle>Share Prompt</DialogTitle>
+            <DialogTitle className="text-zinc-950">Share Prompt</DialogTitle>
           </DialogHeader>
           <div className="flex items-center space-x-2">
             <div className="grid flex-1 gap-2">
               <Label htmlFor="share-link" className="sr-only">
                 Share Link
               </Label>
-              <Input id="share-link" value={shareUrl} readOnly className="h-9" />
+              <Input id="share-link" value={shareUrl} readOnly className="h-9 border-zinc-200 font-mono text-xs" />
             </div>
-            <Button size="sm" onClick={handleCopyShareLink}>
+            <Button size="sm" onClick={handleCopyShareLink} className="bg-[#2C106A] hover:bg-[#1E0B4B] text-white shadow-none">
               <Copy className="h-4 w-4" />
               <span className="sr-only">Copy share link</span>
             </Button>
           </div>
-          <p className="text-sm text-muted-foreground mt-2">Anyone with this link will be able to view and save this prompt.</p>
+          <p className="text-xs text-zinc-500 mt-1">Anyone with this link will be able to view and save this prompt.</p>
         </DialogContent>
       </Dialog>
-
-      <div className="flex-1 overflow-y-auto">
-        <div className="w-full px-2 sm:px-3 lg:px-4">
-          <div className="space-y-3 sm:space-y-4">
-            {/* Basic Information */}
-            <section className="border-b border-gray-200 bg-white">
-              <div className="px-4 py-4 border-b border-gray-100">
-                <div className="flex items-center gap-4">
-                  <div className="flex items-center gap-2">
-                    <div className="h-5 w-1 rounded-full bg-primary"></div>
-                    <h3 className="text-sm font-semibold text-gray-900">Basic Information</h3>
-                  </div>
-                  <span className="font-mono text-sm text-gray-500 flex-1">
-                    <div className="inline-flex items-center gap-1.5">
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-orange-50 text-orange-700 border border-orange-300">
-                        {promptId === "new" ? "NEW" : promptId?.toUpperCase()}
-                      </span>
-                      <div className="group relative">
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          width="16"
-                          height="16"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          className="text-gray-400 hover:text-gray-600 cursor-help"
-                        >
-                          <circle cx="12" cy="12" r="10"></circle>
-                          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
-                          <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                        </svg>
-                        <div className="absolute left-1/2 -translate-x-1/2 top-6 bg-gray-800 text-white text-xs rounded py-1 px-2 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10">
-                          This ID can be used with the API to fetch prompt data
-                          <div className="absolute top-[-4px] left-1/2 -translate-x-1/2 border-4 border-transparent border-b-gray-800"></div>
-                        </div>
-                      </div>
-                    </div>
-                  </span>
-                  <span className="text-xs text-gray-500">Required</span>
-                </div>
-              </div>
-              <div className="p-3 sm:p-4 space-y-3 sm:space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 sm:gap-4">
-                  <div className="sm:col-span-3">
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Title</label>
-                    <input
-                      type="text"
-                      className="w-full px-3 py-2 bg-white border border-gray-200 rounded-md focus:outline-hidden focus-visible:outline-hidden focus:border-primary hover:border-gray-300 transition-colors"
-                      placeholder="Enter prompt title"
-                      value={prompt.title}
-                      onChange={(e) => setPrompt({ ...prompt, title: e.target.value })}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Version</label>
-                    <input
-                      type="text"
-                      className="w-full px-3 py-2 bg-white border border-gray-200 rounded-md focus:outline-hidden focus-visible:outline-hidden focus:border-primary hover:border-gray-300 transition-colors"
-                      placeholder="e.g., 1.0.0"
-                      value={prompt.version}
-                      onChange={(e) => {
-                        const newVersion = e.target.value;
-                        if (newVersion === "" || validateVersion(newVersion)) {
-                          setPrompt({ ...prompt, version: newVersion });
-                        }
-                      }}
-                      onBlur={() => {
-                        if (!validateVersion(prompt.version)) {
-                          setPrompt({ ...prompt, version: "1.0.0" });
-                          toast.error("Invalid version format. Reset to 1.0.0");
-                        }
-                      }}
-                    />
-                    <p className="mt-1 text-xs text-gray-500">Semantic versioning (major.minor.patch)</p>
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-                  <input
-                    type="text"
-                    className="w-full px-3 py-2 bg-white border border-gray-200 rounded-md focus:outline-hidden focus-visible:outline-hidden focus:border-primary hover:border-gray-300 transition-colors"
-                    placeholder="Briefly describe the purpose of this prompt"
-                    value={prompt.description}
-                    onChange={(e) => setPrompt({ ...prompt, description: e.target.value })}
-                  />
-                </div>
-              </div>
-            </section>
-
-            {/* Classification */}
-            <section className="bg-white border-b border-gray-200">
-              <div className="px-4 py-4 border-b border-gray-100">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="h-5 w-1 rounded-full bg-primary"></div>
-                    <h3 className="text-sm font-semibold text-gray-900">Classification</h3>
-                  </div>
-                  <span className="text-xs text-gray-500">Optional</span>
-                </div>
-              </div>
-              <div className="p-3 sm:p-4">
-                <div className="grid grid-cols-1 md:grid-cols-5 gap-3 sm:gap-4">
-                  <div className="md:col-span-3">
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
-                    {renderCategorySelect()}
-                  </div>
-                  <div className="md:col-span-2">
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Tags</label>
-                    <div className="flex flex-col gap-2">
-                      <div className="relative">
-                        <input
-                          type="text"
-                          placeholder="Type to search or create tag..."
-                          value={newTag}
-                          onChange={(e) => setNewTag(e.target.value)}
-                          onKeyDown={async (e) => {
-                            if (e.key === "Enter" && newTag.trim()) {
-                              e.preventDefault();
-                              const trimmedTag = newTag.trim();
-                              const existingTag = availableTags.find((tag) => tag.name.toLowerCase() === trimmedTag.toLowerCase());
-
-                              try {
-                                if (existingTag) {
-                                  if (!prompt.prompt_tags?.some((pt) => pt.tags.id === existingTag.id)) {
-                                    setPrompt({
-                                      ...prompt,
-                                      prompt_tags: [...(prompt.prompt_tags || []), { tags: existingTag }],
-                                    });
-                                    toast.success(`Added tag: ${existingTag.name}`);
-                                  } else {
-                                    toast.error("Tag already added");
-                                  }
-                                } else {
-                                  const newTagObj = await createTag(trimmedTag);
-                                  setAvailableTags([...availableTags, newTagObj]);
-                                  setPrompt({
-                                    ...prompt,
-                                    prompt_tags: [...(prompt.prompt_tags || []), { tags: newTagObj }],
-                                  });
-                                  toast.success(`Created and added tag: ${trimmedTag}`);
-                                }
-                                setNewTag("");
-                              } catch (error) {
-                                console.error("Error handling tag:", error);
-                                toast.error("Failed to handle tag");
-                              }
-                            }
-                          }}
-                          className="w-full px-3 py-2 bg-white border border-gray-200 rounded-md focus:outline-hidden focus-visible:outline-hidden focus:border-primary hover:border-gray-300 transition-colors"
-                        />
-                        {newTag && (
-                          <div className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-48 overflow-auto">
-                            {availableTags
-                              .filter(
-                                (tag) => tag.name.toLowerCase().includes(newTag.toLowerCase()) && !prompt.prompt_tags?.some((pt) => pt.tags.id === tag.id)
-                              )
-                              .map((tag) => (
-                                <button
-                                  key={tag.id}
-                                  className="w-full px-3 py-2 text-left text-sm hover:bg-gray-50 flex items-center justify-between group"
-                                  onClick={() => {
-                                    setPrompt({
-                                      ...prompt,
-                                      prompt_tags: [...(prompt.prompt_tags || []), { tags: tag }],
-                                    });
-                                    setNewTag("");
-                                    toast.success(`Added tag: ${tag.name}`);
-                                  }}
-                                >
-                                  <span>{tag.name}</span>
-                                  <span className="text-xs text-gray-400 opacity-0 group-hover:opacity-100">Click to add</span>
-                                </button>
-                              ))}
-                            {newTag.trim() && !availableTags.some((tag) => tag.name.toLowerCase() === newTag.trim().toLowerCase()) && (
-                              <button
-                                className="w-full px-3 py-2 text-left text-sm hover:bg-gray-50 flex items-center justify-between text-blue-600 group"
-                                onClick={async () => {
-                                  try {
-                                    const newTagObj = await createTag(newTag.trim());
-                                    setAvailableTags([...availableTags, newTagObj]);
-                                    setPrompt({
-                                      ...prompt,
-                                      prompt_tags: [...(prompt.prompt_tags || []), { tags: newTagObj }],
-                                    });
-                                    setNewTag("");
-                                    toast.success(`Created and added tag: ${newTag.trim()}`);
-                                  } catch (error) {
-                                    console.error("Error creating tag:", error);
-                                    toast.error("Failed to create tag");
-                                  }
-                                }}
-                              >
-                                <span>Create tag "{newTag.trim()}"</span>
-                                <span className="text-xs opacity-0 group-hover:opacity-100">Press Enter</span>
-                              </button>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {prompt.prompt_tags?.map(({ tags }) => (
-                          <div
-                            key={tags.id}
-                            className="inline-flex items-center px-2.5 py-1 border border-green-200 text-green-700 text-xs font-medium rounded-full relative group/tag"
-                          >
-                            <span>{tags.name}</span>
-                            <button
-                              onClick={() => {
-                                setPrompt({
-                                  ...prompt,
-                                  prompt_tags: prompt.prompt_tags?.filter((pt) => pt.tags.id !== tags.id),
-                                });
-                                toast.success(`Removed tag: ${tags.name}`);
-                              }}
-                              className="ml-1.5 w-3.5 h-3.5 rounded-full inline-flex items-center justify-center hover:bg-green-100 absolute -right-1 -top-1 bg-white shadow-xs border border-green-200 opacity-0 group-hover/tag:opacity-100 transition-opacity"
-                            >
-                              <X size={10} className="text-green-700" />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {/* Content */}
-            <section className="bg-white border-b border-gray-200">
-              <div className="px-4 py-4 border-b border-gray-100">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div className="h-5 w-1 rounded-full bg-primary"></div>
-                    <h3 className="text-sm font-semibold text-gray-900">Content</h3>
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border border-blue-200 text-blue-700">
-                      System: {prompt.system_tokens || 0} + User: {prompt.user_tokens || 0} = {prompt.token_count} tokens
-                    </span>
-                  </div>
-                  <div className="hidden items-center text-xs text-gray-500 sm:flex">
-                    <AlertCircle size={14} className="mr-1" />
-                    Supports XML/Markdown format
-                  </div>
-                </div>
-              </div>
-              <div className="p-3 sm:p-4">
-                <div className="space-y-3 sm:space-y-4">
-                  {renderSystemPromptSection()}
-                  <div>
-                    <Label>User Prompt</Label>
-                    <Textarea
-                      value={prompt.user_prompt}
-                      onChange={(e) => setPrompt({ ...prompt, user_prompt: e.target.value })}
-                      placeholder="Enter user prompt..."
-                      className="h-64 font-mono resize-y min-h-48 focus:border-primary hover:border-gray-300 transition-colors"
-                    />
-                  </div>
-                </div>
-              </div>
-            </section>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

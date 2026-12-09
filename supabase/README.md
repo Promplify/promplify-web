@@ -50,16 +50,19 @@ The local config allows these development callbacks:
 ```text
 http://localhost:8080/auth/callback
 http://localhost:8080/reset-password
+https://promplify.com/auth/callback
+https://promplify.com/auth/callback*
+https://promplify.com/reset-password
 ```
 
-Add the same URLs in the hosted project's Auth URL Configuration. OAuth providers are optional and require their own provider credentials and callback configuration.
+Add the same URLs in the hosted project's Auth URL Configuration (substituting your production domain if self-hosting). OAuth providers are optional and require their own provider credentials and callback configuration.
 
 ## Edge Function
 
-Prompt optimization is optional and requires a DeepSeek API key:
+Prompt optimization is optional, enforces a 20-request/UTC-day per-user quota (`optimize_prompt_daily_limit`), and supports any OpenAI-compatible Chat Completions endpoint (`OPENAI_BASE_URL`, `OPENAI_API_KEY`, `OPENAI_MODEL`), with automatic fallback to `DEEPSEEK_API_KEY` (`https://api.deepseek.com`, `deepseek-chat`) when `OPENAI_API_KEY` is unset:
 
 ```bash
-npx supabase secrets set DEEPSEEK_API_KEY=your-key
+npx supabase secrets set OPENAI_BASE_URL=https://api.openai.com/v1 OPENAI_API_KEY=your-key OPENAI_MODEL=gpt-4o-mini
 npx supabase functions deploy optimize-system-prompt
 ```
 
@@ -75,8 +78,9 @@ For local development, store the function secret in an ignored file outside the 
 - `public_authors`: read-only author ID, username, full name, and avatar for users with a current Discover publication of their own prompt; private shares do not qualify
 - `api_tokens`: API access managed by each user
 - `product_events`: privacy-limited activation and retention milestones
+- `ai_optimize_usage`: server-managed per-user daily AI optimization request counts (deny-all client access)
 
-All browser-facing tables use Row Level Security. Public reads and RPCs are intentionally narrow. Product events cannot be inserted directly by browser clients.
+All browser-facing tables use Row Level Security. Public reads and RPCs are intentionally narrow. Neither `product_events` nor `ai_optimize_usage` can be read or written directly by browser clients.
 
 ## Security regression checks
 
@@ -106,4 +110,4 @@ The reviewed privileged entry points and hosted Auth limitations are recorded in
 - If `db push` reports migration history conflicts, do not use an existing production project; create an empty development project.
 - If authentication redirects are rejected, verify the exact callback and reset URLs in Supabase Auth settings.
 - If a query is blocked, inspect the active session and RLS policy instead of bypassing RLS with a secret key.
-- If prompt optimization fails while other features work, verify only the Edge Function and its server-side DeepSeek secret.
+- If prompt optimization fails while other features work, verify only the Edge Function and its server-side `OPENAI_API_KEY` / `OPENAI_BASE_URL` / `OPENAI_MODEL` (or legacy `DEEPSEEK_API_KEY`) secrets.

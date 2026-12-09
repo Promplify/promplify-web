@@ -88,11 +88,14 @@ npx supabase db push --dry-run
 npx supabase db push --include-seed
 ```
 
-3. In Supabase Auth URL Configuration, add:
+3. In Supabase Auth URL Configuration, add your local and production callback URLs:
 
 ```text
 http://localhost:8080/auth/callback
 http://localhost:8080/reset-password
+https://your-domain.com/auth/callback
+https://your-domain.com/auth/callback*
+https://your-domain.com/reset-password
 ```
 
 4. Copy the project URL and publishable key from the project's Connect dialog into `.env.local`.
@@ -110,10 +113,10 @@ For Edge Function setup, migration rules, and troubleshooting, see [`supabase/RE
 
 ## Optional prompt optimization
 
-The `optimize-system-prompt` Edge Function uses DeepSeek. The rest of Promplify works without it.
+The `optimize-system-prompt` Edge Function supports any OpenAI-compatible Chat Completions endpoint (`OPENAI_BASE_URL`, `OPENAI_API_KEY`, `OPENAI_MODEL`) and enforces a 20-request/UTC-day per-user limit. If only `DEEPSEEK_API_KEY` is configured, it automatically falls back to DeepSeek (`https://api.deepseek.com`, `deepseek-chat`). The rest of Promplify works without it.
 
 ```bash
-npx supabase secrets set DEEPSEEK_API_KEY=your-key
+npx supabase secrets set OPENAI_BASE_URL=https://api.openai.com/v1 OPENAI_API_KEY=your-key OPENAI_MODEL=gpt-4o-mini
 npx supabase functions deploy optimize-system-prompt
 ```
 
