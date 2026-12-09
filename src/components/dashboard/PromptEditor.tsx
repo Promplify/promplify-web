@@ -15,7 +15,7 @@ import { Category, Prompt, Tag } from "@/types/prompt";
 import type { Session } from "@supabase/supabase-js";
 import { countTokens } from "gpt-tokenizer/model/gpt-4";
 import { AlertCircle, Braces, RotateCcw, Sparkles, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { toast } from "sonner";
 import { v4 as uuidv4 } from "uuid";
 import { PromptEditorDialogs, type PromptVersion } from "./PromptEditorDialogs";
@@ -99,6 +99,40 @@ export function PromptEditor({ promptId, resetKey = 0, onSave, onDelete, onDirty
   const [variableValues, setVariableValues] = useState<Record<string, string>>({});
   const [showVariablePreview, setShowVariablePreview] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [systemPaneRatio, setSystemPaneRatio] = useState<number>(64);
+  const [isDraggingSplit, setIsDraggingSplit] = useState(false);
+  const editorsContainerRef = useRef<HTMLDivElement | null>(null);
+
+  const handleSplitPointerDown = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    const container = editorsContainerRef.current;
+    if (!container) return;
+
+    event.preventDefault();
+    setIsDraggingSplit(true);
+
+    const updateRatioFromClientY = (clientY: number) => {
+      const rect = container.getBoundingClientRect();
+      if (rect.height <= 0) return;
+      const rawPercent = ((clientY - rect.top) / rect.height) * 100;
+      const clamped = Math.min(80, Math.max(25, Math.round(rawPercent)));
+      setSystemPaneRatio(clamped);
+    };
+
+    updateRatioFromClientY(event.clientY);
+
+    const handlePointerMove = (moveEvent: PointerEvent) => {
+      updateRatioFromClientY(moveEvent.clientY);
+    };
+
+    const handlePointerUp = () => {
+      setIsDraggingSplit(false);
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerUp);
+    };
+
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerUp);
+  }, []);
 
   useEffect(() => {
     const getSession = async () => {
@@ -736,12 +770,12 @@ export function PromptEditor({ promptId, resetKey = 0, onSave, onDelete, onDirty
         onSave={handleSave}
       />
 
-      {/* Main Split: Calm Writing Canvas + Right Inspector Rail */}
+      {/* Main Split: Calm Full-Height Writing Canvas + Right Inspector Rail */}
       <div className="flex-1 min-h-0 flex overflow-hidden">
-        <div className="flex-1 min-w-0 overflow-y-auto bg-white">
-          <div className="w-full px-5 sm:px-7 lg:px-8 py-6 space-y-6">
+        <div className="flex-1 min-w-0 min-h-0 bg-white overflow-y-auto md:overflow-hidden flex flex-col">
+          <div className="w-full md:flex-1 md:min-h-0 px-5 sm:px-7 lg:px-8 pt-5 pb-4 flex flex-col gap-4">
             {/* Borderless Document Header */}
-            <div className="pb-4 border-b border-zinc-100 space-y-1.5">
+            <div className="flex-none pb-3.5 border-b border-zinc-100 space-y-1">
               <Label htmlFor="prompt-title" className="sr-only">
                 Prompt Title
               </Label>
@@ -783,91 +817,133 @@ export function PromptEditor({ promptId, resetKey = 0, onSave, onDelete, onDirty
               </div>
             </div>
 
-            {/* System Prompt */}
-            <section className="space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Label htmlFor="system-prompt" className="text-xs font-semibold uppercase tracking-[0.06em] text-zinc-500">
-                    System Prompt
-                  </Label>
-                  <span className="font-mono text-[11px] text-zinc-400">{prompt.system_tokens || 0} tokens</span>
-                </div>
+            {/* Responsive Full-Height System + User Prompt Split */}
+            <div ref={editorsContainerRef} className="md:flex-1 md:min-h-0 flex flex-col gap-4 md:gap-0">
+              {/* System Prompt */}
+              <section
+                style={{ "--pane-grow": systemPaneRatio } as CSSProperties}
+                className="flex flex-col md:flex-[var(--pane-grow)_1_0%] md:min-h-[150px] gap-2"
+              >
+                <div className="flex-none flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Label htmlFor="system-prompt" className="text-xs font-semibold uppercase tracking-[0.06em] text-zinc-500">
+                      System Prompt
+                    </Label>
+                    <span className="font-mono text-[11px] text-zinc-400">{prompt.system_tokens || 0} tokens</span>
+                  </div>
 
-                <div className="flex items-center gap-1.5">
-                  {previousSystemPrompt !== null && (
+                  <div className="flex items-center gap-1.5">
+                    {previousSystemPrompt !== null && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleUndoOptimization}
+                        className="h-7 px-2.5 text-xs border-zinc-200 text-zinc-700 hover:bg-zinc-50 shadow-none"
+                      >
+                        <RotateCcw className="h-3 w-3 mr-1" />
+                        Undo
+                      </Button>
+                    )}
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={handleUndoOptimization}
-                      className="h-7 px-2.5 text-xs border-zinc-200 text-zinc-700 hover:bg-zinc-50 shadow-none"
+                      onClick={handleOptimizeSystemPrompt}
+                      disabled={isOptimizing || !prompt.system_prompt}
+                      className="h-7 px-2.5 text-xs border-[#DDD6FE] bg-[#F5F3FF] text-[#4C1D95] hover:bg-[#EDE9FE] shadow-none"
                     >
-                      <RotateCcw className="h-3 w-3 mr-1" />
-                      Undo
+                      <Sparkles className={`h-3 w-3 mr-1 ${isOptimizing ? "animate-spin" : ""}`} />
+                      {isOptimizing ? "Optimizing..." : "AI Optimize"}
                     </Button>
-                  )}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={handleOptimizeSystemPrompt}
-                    disabled={isOptimizing || !prompt.system_prompt}
-                    className="h-7 px-2.5 text-xs border-[#DDD6FE] bg-[#F5F3FF] text-[#4C1D95] hover:bg-[#EDE9FE] shadow-none"
-                  >
-                    <Sparkles className={`h-3 w-3 mr-1 ${isOptimizing ? "animate-spin" : ""}`} />
-                    {isOptimizing ? "Optimizing..." : "AI Optimize"}
-                  </Button>
-                </div>
-              </div>
-
-              {optimizeError && (
-                <div role="alert" className="flex items-start justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
-                  <div className="flex items-start gap-2">
-                    <AlertCircle className="h-4 w-4 shrink-0 text-red-600 mt-0.5" />
-                    <span>{optimizeError}</span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setOptimizeError(null)}
-                    className="text-red-500 hover:text-red-700 cursor-pointer"
-                    aria-label="Dismiss optimization error"
+                </div>
+
+                {optimizeError && (
+                  <div
+                    role="alert"
+                    className="flex-none flex items-start justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800"
                   >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              )}
+                    <div className="flex items-start gap-2">
+                      <AlertCircle className="h-4 w-4 shrink-0 text-red-600 mt-0.5" />
+                      <span>{optimizeError}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setOptimizeError(null)}
+                      className="text-red-500 hover:text-red-700 cursor-pointer"
+                      aria-label="Dismiss optimization error"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
 
-              <Textarea
-                id="system-prompt"
-                value={prompt.system_prompt}
-                onChange={(e) => {
-                  if (optimizeError) setOptimizeError(null);
-                  setPrompt({ ...prompt, system_prompt: e.target.value });
+                <Textarea
+                  id="system-prompt"
+                  value={prompt.system_prompt}
+                  onChange={(e) => {
+                    if (optimizeError) setOptimizeError(null);
+                    setPrompt({ ...prompt, system_prompt: e.target.value });
+                  }}
+                  placeholder="Define the model role, constraints, and output format. Use {{variable_name}} for reusable placeholders..."
+                  className="flex-1 min-h-[220px] md:min-h-0 rounded-lg border-zinc-200 bg-[#FAFAFB]/70 px-4 py-3.5 font-mono text-[13.5px] leading-[1.68] text-zinc-900 placeholder:text-zinc-400 transition-colors hover:border-zinc-300 focus:bg-white focus:border-zinc-400 resize-y md:resize-none"
+                />
+              </section>
+
+              {/* Draggable Desktop Split Divider */}
+              <div
+                role="separator"
+                aria-orientation="horizontal"
+                aria-label="Resize system and user prompt editors"
+                aria-valuenow={systemPaneRatio}
+                aria-valuemin={25}
+                aria-valuemax={80}
+                tabIndex={0}
+                title="Drag to resize · Double-click to reset"
+                onPointerDown={handleSplitPointerDown}
+                onDoubleClick={() => setSystemPaneRatio(64)}
+                onKeyDown={(e) => {
+                  if (e.key === "ArrowUp") {
+                    e.preventDefault();
+                    setSystemPaneRatio((prev) => Math.max(25, prev - 5));
+                  } else if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    setSystemPaneRatio((prev) => Math.min(80, prev + 5));
+                  }
                 }}
-                placeholder="Define the model role, constraints, and output format. Use {{variable_name}} for reusable placeholders..."
-                className="min-h-[300px] rounded-lg border-zinc-200 bg-[#FAFAFB]/70 px-4 py-3.5 font-mono text-[13.5px] leading-[1.68] text-zinc-900 placeholder:text-zinc-400 transition-colors hover:border-zinc-300 focus:bg-white focus:border-zinc-400 resize-y"
-              />
-            </section>
-
-            {/* User Prompt */}
-            <section className="space-y-2.5 pb-6">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Label htmlFor="user-prompt" className="text-xs font-semibold uppercase tracking-[0.06em] text-zinc-500">
-                    User Prompt
-                  </Label>
-                  <span className="font-mono text-[11px] text-zinc-400">{prompt.user_tokens || 0} tokens</span>
-                </div>
-                <span className="text-[11px] text-zinc-400 hidden sm:inline">Supports Markdown, XML tags, and {"{{variables}}"}</span>
+                className="hidden md:flex flex-none h-4 items-center justify-center cursor-row-resize group select-none focus:outline-hidden"
+              >
+                <span
+                  className={`h-1 w-10 rounded-full transition-colors ${
+                    isDraggingSplit ? "bg-[#2C106A]" : "bg-zinc-200 group-hover:bg-zinc-400 group-focus-visible:bg-[#2C106A]"
+                  }`}
+                />
               </div>
-              <Textarea
-                id="user-prompt"
-                value={prompt.user_prompt}
-                onChange={(e) => setPrompt({ ...prompt, user_prompt: e.target.value })}
-                placeholder="Optional user message template, e.g., Review this {{language}} snippet for {{service_name}}..."
-                className="min-h-[170px] rounded-lg border-zinc-200 bg-[#FAFAFB]/70 px-4 py-3.5 font-mono text-[13.5px] leading-[1.68] text-zinc-900 placeholder:text-zinc-400 transition-colors hover:border-zinc-300 focus:bg-white focus:border-zinc-400 resize-y"
-              />
-            </section>
+
+              {/* User Prompt */}
+              <section
+                style={{ "--pane-grow": 100 - systemPaneRatio } as CSSProperties}
+                className="flex flex-col md:flex-[var(--pane-grow)_1_0%] md:min-h-[120px] gap-2 pb-2 md:pb-0"
+              >
+                <div className="flex-none flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Label htmlFor="user-prompt" className="text-xs font-semibold uppercase tracking-[0.06em] text-zinc-500">
+                      User Prompt
+                    </Label>
+                    <span className="font-mono text-[11px] text-zinc-400">{prompt.user_tokens || 0} tokens</span>
+                  </div>
+                  <span className="text-[11px] text-zinc-400 hidden sm:inline">Supports Markdown, XML tags, and {"{{variables}}"}</span>
+                </div>
+                <Textarea
+                  id="user-prompt"
+                  value={prompt.user_prompt}
+                  onChange={(e) => setPrompt({ ...prompt, user_prompt: e.target.value })}
+                  placeholder="Optional user message template, e.g., Review this {{language}} snippet for {{service_name}}..."
+                  className="flex-1 min-h-[140px] md:min-h-0 rounded-lg border-zinc-200 bg-[#FAFAFB]/70 px-4 py-3.5 font-mono text-[13.5px] leading-[1.68] text-zinc-900 placeholder:text-zinc-400 transition-colors hover:border-zinc-300 focus:bg-white focus:border-zinc-400 resize-y md:resize-none"
+                />
+              </section>
+            </div>
           </div>
         </div>
 
@@ -875,7 +951,7 @@ export function PromptEditor({ promptId, resetKey = 0, onSave, onDelete, onDirty
         {isInspectorOpen && (
           <aside
             aria-label="Prompt inspector"
-            className="hidden xl:block w-[320px] 2xl:w-[348px] shrink-0 border-l border-zinc-200 bg-[#FAFAFB] overflow-y-auto"
+            className="hidden xl:flex flex-col w-[320px] 2xl:w-[348px] shrink-0 border-l border-zinc-200 bg-[#FAFAFB] overflow-y-auto"
           >
             {inspectorNode}
           </aside>

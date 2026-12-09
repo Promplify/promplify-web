@@ -2,10 +2,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { AI_PLATFORMS, type AiPlatformId } from "@/lib/aiPlatforms";
 import { Category, Prompt, Tag } from "@/types/prompt";
-import { Bot, Braces, Check, Copy, Eye, EyeOff, History, X } from "lucide-react";
+import { Bot, Braces, Check, Copy, ExternalLink, Eye, EyeOff, History, X } from "lucide-react";
 import { SiClaude, SiGooglegemini, SiPerplexity } from "react-icons/si";
+import { Link } from "react-router-dom";
 
 const renderPlatformIcon = (platformId: AiPlatformId) => {
   switch (platformId) {
@@ -85,7 +87,7 @@ export function PromptInspector({
   const canCreateTag = Boolean(newTag.trim()) && !availableTags.some((tag) => tag.name.toLowerCase() === newTag.trim().toLowerCase());
 
   return (
-    <div className="divide-y divide-zinc-200/80 text-sm">
+    <div className="min-h-full flex flex-col divide-y divide-zinc-200/80 text-sm">
       {/* Variables & Quick Launch */}
       <section className="p-4 sm:p-5 space-y-3.5" aria-label="Template variables">
         <div className="flex items-center justify-between gap-2">
@@ -203,10 +205,10 @@ export function PromptInspector({
           <Label htmlFor="prompt-description" className="text-xs font-medium text-zinc-700">
             Description
           </Label>
-          <Input
+          <Textarea
             id="prompt-description"
-            type="text"
-            className="h-8 text-xs border-zinc-200 bg-white focus:border-zinc-400"
+            rows={2}
+            className="min-h-[60px] text-xs leading-relaxed border-zinc-200 bg-white focus:border-zinc-400 resize-none"
             placeholder="Brief note about when to use this prompt"
             value={prompt.description || ""}
             onChange={(e) => onDescriptionChange(e.target.value)}
@@ -301,7 +303,7 @@ export function PromptInspector({
       </section>
 
       {/* REST API & Versioning */}
-      <section className="p-4 sm:p-5 space-y-3" aria-label="API and versioning">
+      <section className="p-4 sm:p-5 space-y-3 flex-1" aria-label="API and versioning">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-zinc-500">REST API &amp; Versions</h3>
           <button
@@ -336,7 +338,7 @@ export function PromptInspector({
               </div>
             </div>
 
-            <div className="rounded-lg bg-[#0F1117] border border-[#27272A] p-2.5">
+            <div className="rounded-lg bg-[#0F1117] border border-[#27272A] p-3">
               <div className="flex items-center justify-between mb-1.5">
                 <span className="text-[10.5px] font-mono text-zinc-400">cURL</span>
                 <button
@@ -348,13 +350,24 @@ export function PromptInspector({
                   <span>{copiedId === "curl" ? "Copied" : "Copy"}</span>
                 </button>
               </div>
-              <pre className="overflow-x-auto font-mono text-[11px] text-zinc-100 leading-relaxed">{curlSnippet}</pre>
+              <pre className="whitespace-pre-wrap break-all font-mono text-[11px] text-zinc-100 leading-relaxed">{curlSnippet}</pre>
             </div>
           </div>
         ) : (
           <p className="text-xs leading-relaxed text-zinc-500">Save this prompt first to generate its UUID, cURL endpoint, and revision history.</p>
         )}
       </section>
+
+      {/* Grounded Inspector Footer */}
+      <div className="mt-auto px-4 sm:px-5 py-3 bg-white/75 flex items-center justify-between gap-2 text-[11px] text-zinc-500">
+        <span className="font-mono">
+          Sys {prompt.system_tokens || 0} &middot; User {prompt.user_tokens || 0} tok
+        </span>
+        <Link to="/api-docs/" className="inline-flex items-center gap-1 font-medium text-[#4C1D95] hover:underline">
+          <span>API Docs</span>
+          <ExternalLink className="h-3 w-3" />
+        </Link>
+      </div>
     </div>
   );
 }
