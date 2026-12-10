@@ -60,3 +60,13 @@ Worker commands:
 - Use platform secret managers for production values:
   - Supabase secrets (`supabase secrets set ...`)
   - Cloudflare Worker secrets (`wrangler secret put ...`)
+
+## Production Architecture & Maintenance Invariants
+- **Ownership & Licensing**: Hosted `promplify.com` is operated by **GuGuData, LLC** (Delaware, USA) under the **MIT License**. Keep operator disclosures, `/about/`, `/changelog/`, `/privacy/`, and `/terms/` accurate.
+- **Email & AI Boundaries**:
+  - Transactional Auth email uses `mail.promplify.com` (Supabase Custom SMTP) with 5 branded HTML templates in `supabase/templates/*.html`. Do not introduce third-party marketing/broadcast email providers without explicit approval.
+  - `supabase/functions/optimize-system-prompt` calls the configured OpenAI-compatible gateway (`OPENAI_BASE_URL`, `OPENAI_MODEL`, `OPENAI_API_KEY`) with server-enforced daily quota via `optimize_prompt_daily_limit`.
+- **Layout & File Size**:
+  - `/dashboard` uses a full-width app shell (`DashboardHeader` / `DashboardFooter` without `max-w-7xl`), separated prompt cards on `#F4F4F6/80`, responsive full-height split editor (`PromptEditor` + `PromptInspector`), and modular files under 1,000 lines.
+  - Public routes and `/settings` share the `max-w-7xl` rail aligned with `Navigation` and `Footer`.
+- **Dependabot Policy**: Keep `ignore: update-types: ["version-update:semver-major"]` in `.github/dependabot.yml` so weekly minor/patch groups stay green without recurring breaking major PR noise.
