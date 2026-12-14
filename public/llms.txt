@@ -1,0 +1,33 @@
+# Promplify
+
+> Open-source AI prompt management platform for creating, versioning, sharing, and serving reusable prompts across ChatGPT, Claude, Gemini, and production LLM applications.
+
+Promplify provides a web workspace, curated prompt templates, community prompt discovery, version history, token counting, and a REST API for pinned prompt delivery. Hosted at promplify.com by GuGuData, LLC (Delaware, USA) and released under the MIT License for self-hosting or commercial internal use.
+
+## Core Pages
+
+- [Home](https://promplify.com/): Prompt library overview, curated prompt workflows, and workspace entry point.
+- [Prompt Templates](https://promplify.com/templates/): Browse curated, variable-driven AI prompt templates by category.
+- [Discover Prompts](https://promplify.com/discover/): Explore community-shared prompts and reusable prompt patterns.
+- [Prompt API Documentation](https://promplify.com/api-docs/): Authenticate with scoped API tokens and fetch pinned prompt versions via HTTPS.
+- [About](https://promplify.com/about/): Open-source principles, MIT License, self-hosting stack (React, TypeScript, Supabase, Cloudflare Workers), and GuGuData, LLC operator disclosure.
+- [Changelog](https://promplify.com/changelog/): Release notes and platform updates.
+- [Privacy Policy](https://promplify.com/privacy/): Privacy commitments and data handling disclosures.
+- [Terms of Service](https://promplify.com/terms/): Terms governing hosted service usage.
+
+## Template Categories
+
+- [Coding Prompt Templates](https://promplify.com/templates/coding/): Code review, debugging, refactoring, architecture design, and automated testing.
+- [Writing Prompt Templates](https://promplify.com/templates/writing/): Technical documentation, copy editing, release notes, and structured editorial workflows.
+- [Marketing Prompt Templates](https://promplify.com/templates/marketing/): Positioning, landing page copy, SEO content briefs, and launch messaging.
+- [Research Prompt Templates](https://promplify.com/templates/research/): Deep synthesis, competitive benchmarking, and executive briefing templates.
+- [Data & SQL Prompt Templates](https://promplify.com/templates/data-sql/): Analytical SQL drafting, schema review, KPI breakdown, and structured extraction.
+- [Product Prompt Templates](https://promplify.com/templates/product/): PRDs, user interview synthesis, roadmap prioritization, and release specs.
+- [Support Prompt Templates](https://promplify.com/templates/support/): Bug triage, escalation summaries, and help center knowledge-base articles.
+- [Workflow Prompt Templates](https://promplify.com/templates/workflows/): Multi-step agentic pipelines and deterministic JSON output templates.
+
+## Resources & API
+
+- [Sitemap](https://promplify.com/sitemap.xml): Dynamic canonical index including all static pages, template categories, listed templates, and community prompts.
+- [GitHub Repository](https://github.com/Promplify/promplify-web): Source code, Supabase migrations, Edge Functions, and MIT License.
+- API Endpoint: `GET https://api.promplify.com/prompts/{promptId}?version={version}` with `Authorization: Bearer $PROMPLIFY_API_TOKEN`.

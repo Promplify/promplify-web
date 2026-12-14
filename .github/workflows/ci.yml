@@ -84,3 +84,29 @@ jobs:
 
       - name: Verify real authentication and Data API access
         run: node scripts/test-profile-e2e.mjs
+
+  indexnow:
+    name: Submit IndexNow
+    needs: validate
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      - name: Verify IndexNow key and submit URLs
+        run: |
+          for attempt in $(seq 1 12); do
+            if [ "$(curl -sS -o /dev/null -w '%{http_code}' https://promplify.com/93b8b04cf03e55e27079390831f77fff.txt)" = "200" ]; then
+              npm run seo:indexnow
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Timed out waiting for IndexNow key URL to return HTTP 200"
+          exit 1
