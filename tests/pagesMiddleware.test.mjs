@@ -277,3 +277,21 @@ test("enforces UUID guard and injects SEO metadata on /discover/prompt/:id and n
     globalThis.fetch = originalFetch;
   }
 });
+
+test("301 redirects trailing-slash /template/:id/ and /discover/prompt/:id/ to slashless canonical URLs while keeping invalid IDs 404", async () => {
+  const validUuid = "11111111-1111-4111-8111-111111111111";
+
+  const templateRedirect = await onRequest(createContext("https://promplify.com/template/250/?use=1"));
+  assert.equal(templateRedirect.status, 301);
+  assert.equal(templateRedirect.headers.get("Location"), "https://promplify.com/template/250?use=1");
+
+  const invalidTemplateSlash = await onRequest(createContext("https://promplify.com/template/not-a-number/"));
+  assert.equal(invalidTemplateSlash.status, 404);
+
+  const discoverRedirect = await onRequest(createContext(`https://promplify.com/discover/prompt/${validUuid}/?utm=1`));
+  assert.equal(discoverRedirect.status, 301);
+  assert.equal(discoverRedirect.headers.get("Location"), `https://promplify.com/discover/prompt/${validUuid}?utm=1`);
+
+  const invalidDiscoverSlash = await onRequest(createContext("https://promplify.com/discover/prompt/42/"));
+  assert.equal(invalidDiscoverSlash.status, 404);
+});

@@ -13,8 +13,8 @@ const APP_SHELL_PATHS = new Set(["/reset-password", "/dashboard", "/profile"]);
 const APP_SHELL_PREFIXES = ["/template/", "/share/", "/discover/prompt/"];
 
 const TEMPLATE_CATEGORY_PATTERN = /^\/templates\/([^/]+)(\/?)$/;
-const TEMPLATE_DETAIL_PATTERN = /^\/template\/([^/]+)\/?$/;
-const DISCOVER_PROMPT_PATTERN = /^\/discover\/prompt\/([^/]+)\/?$/;
+const TEMPLATE_DETAIL_PATTERN = /^\/template\/([^/]+)(\/?)$/;
+const DISCOVER_PROMPT_PATTERN = /^\/discover\/prompt\/([^/]+)(\/?)$/;
 const SHARE_PROMPT_PATTERN = /^\/share\/([^/]+)\/?$/;
 
 export const isAppShellPath = (pathname: string) => APP_SHELL_PATHS.has(pathname) || APP_SHELL_PREFIXES.some((prefix) => pathname.startsWith(prefix));
@@ -43,12 +43,12 @@ export const onRequest = async (context: EdgeExecutionContext): Promise<Response
 
   const templateMatch = url.pathname.match(TEMPLATE_DETAIL_PATTERN);
   if (templateMatch) {
-    return handleTemplateDetailRoute(context, url, templateMatch[1]);
+    return handleTemplateDetailRoute(context, url, templateMatch[1], templateMatch[2] === "/");
   }
 
   const discoverMatch = url.pathname.match(DISCOVER_PROMPT_PATTERN);
   if (discoverMatch) {
-    return handleDiscoverPromptRoute(context, url, discoverMatch[1]);
+    return handleDiscoverPromptRoute(context, url, discoverMatch[1], discoverMatch[2] === "/");
   }
 
   if (SHARE_PROMPT_PATTERN.test(url.pathname)) {

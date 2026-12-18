@@ -711,7 +711,7 @@ export const handleTemplateCategoryRoute = async (context: EdgeExecutionContext,
   return response;
 };
 
-export const handleTemplateDetailRoute = async (context: EdgeExecutionContext, url: URL, rawId: string): Promise<Response> => {
+export const handleTemplateDetailRoute = async (context: EdgeExecutionContext, url: URL, rawId: string, hasTrailingSlash = false): Promise<Response> => {
   if (!isNumericTemplateId(rawId)) {
     return renderNotFoundPage(
       context,
@@ -722,6 +722,11 @@ export const handleTemplateDetailRoute = async (context: EdgeExecutionContext, u
       "/templates/",
       "Browse templates"
     );
+  }
+
+  if (hasTrailingSlash) {
+    const target = new URL(`/template/${rawId}${url.search}`, url.origin);
+    return Response.redirect(target.toString(), 301);
   }
 
   const cached = await matchEdgeCache(context.request, url);
@@ -852,7 +857,7 @@ export const handleTemplateDetailRoute = async (context: EdgeExecutionContext, u
   return response;
 };
 
-export const handleDiscoverPromptRoute = async (context: EdgeExecutionContext, url: URL, rawId: string): Promise<Response> => {
+export const handleDiscoverPromptRoute = async (context: EdgeExecutionContext, url: URL, rawId: string, hasTrailingSlash = false): Promise<Response> => {
   if (!isValidUuid(rawId)) {
     return renderNotFoundPage(
       context,
@@ -863,6 +868,11 @@ export const handleDiscoverPromptRoute = async (context: EdgeExecutionContext, u
       "/discover/",
       "Return to Discover"
     );
+  }
+
+  if (hasTrailingSlash) {
+    const target = new URL(`/discover/prompt/${rawId}${url.search}`, url.origin);
+    return Response.redirect(target.toString(), 301);
   }
 
   const cached = await matchEdgeCache(context.request, url);
