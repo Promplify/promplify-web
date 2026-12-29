@@ -9,6 +9,7 @@ import { Download, ExternalLink, LogOut, Menu, Settings, Upload, User, X } from 
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { EcosystemBar } from "./EcosystemBar";
 import { Logo } from "./Logo";
 
 const NAV_LINKS = [
@@ -146,6 +147,7 @@ export const Navigation = () => {
 
   return (
     <>
+      <EcosystemBar />
       <header className="sticky top-0 z-50 w-full bg-white/95 backdrop-blur-md border-b border-zinc-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-7">
           <div className="flex items-center justify-between h-16 gap-6">

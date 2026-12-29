@@ -585,8 +585,15 @@ const buildPrerenderedMain = (route) => {
     `        </nav>`,
   ].filter(Boolean);
 
+  const isAuthRoute =
+    route.outputPath === "auth" || route.outputPath.startsWith("auth/") || route.outputPath === "dashboard" || route.outputPath === "reset-password";
+  const ecosystemBarHtml = isAuthRoute
+    ? ""
+    : `      <aside aria-label="Ecosystem tools" style="width:100%;min-height:36px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 16px;background:#fafafb;border-bottom:1px solid #e4e4e7;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:13px;color:#52525b;white-space:nowrap;overflow:hidden"><span>More tools:</span> <a href="https://gugudata.io/mcp/?utm_source=promplify.com&amp;utm_medium=referral&amp;utm_campaign=ecosystem_bar&amp;utm_content=gugudata_mcp" target="_blank" rel="noopener" style="color:#18181b;font-weight:500;text-decoration:underline">GuGuData Remote MCP (145+ Live Data APIs)</a> <span aria-hidden="true">&middot;</span> <a href="https://sbompack.com/?utm_source=promplify.com&amp;utm_medium=referral&amp;utm_campaign=ecosystem_bar&amp;utm_content=sbompack" target="_blank" rel="noopener" style="color:#18181b;font-weight:500;text-decoration:underline">SBOMPack (SBOM &amp; License Audits)</a></aside>`;
+
   return [
     `<div id="root">`,
+    ecosystemBarHtml,
     `      <header aria-hidden="true" style="position:sticky;top:0;height:64px;background:rgba(255,255,255,0.92);border-bottom:1px solid #e4e4e7"></header>`,
     `      <main data-seo-prerendered="true" style="${mainStyle}">`,
     ...contentLines,
